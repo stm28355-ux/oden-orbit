@@ -131,6 +131,7 @@ export function aim(s, u, markId) {
 
 // ---- 客の好み。x：掛かる倍率、on：好みに合ったか、n：あといくつ など ----
 const BOSS_WISH = ['long', 'mixed', 'above', 'three', 'round', 'hot'];
+export const TAILS = ['long', 'round', 'fish', 'hot', 'three', 'above', 'mixed', 'fresh', 'span'];
 export const wishNow = (s, g) => (g.id === 'onyudo' ? BOSS_WISH[(s.bossTurn ?? 0) % BOSS_WISH.length] : GUESTS[g.id].wish);
 const WISH_X = { long: 2, round: 1.5, hot: 2, three: 3, fish: 1.5, above: 2, mixed: 3, fresh: 1.5, span: 2 };
 export function wishOf(w, { seq, u, line, r, V, g }) {
@@ -146,6 +147,11 @@ export function wishOf(w, { seq, u, line, r, V, g }) {
     case 'above': { const { el } = azel(u); return { x: el >= 0.6 ? 2.5 : 1, on: el >= 0.6, n: el }; }
     case 'mixed': return { x: n >= 3 && r.kinds === n ? 3 : 1, on: n >= 3 && r.kinds === n, n: r.kinds };
     case 'span': { const L = n >= 2 ? dist([seq[0].p.x, seq[0].p.y, seq[0].p.z], [seq[n - 1].p.x, seq[n - 1].p.y, seq[n - 1].p.z]) : 0; return { x: L >= 5 ? 2.5 : 1, on: L >= 5, n: L }; }
+    case 'nine': { // 尾ごとの好み。残っている尾をいくつ同時に満たすかで、倍々になる
+      const left = g.tails ?? TAILS;
+      const got = left.filter((k) => { const q = wishOf(k, { seq, u, line, r, V, g }); return ['round', 'fish', 'fresh'].includes(k) ? q.n >= 2 : q.on; });
+      return { x: 2 ** got.length, on: got.length > 0, n: got.length, got, left };
+    }
     case 'newlen': { const used = g.used ?? []; const ok = !used.includes(n); return { x: ok ? 1 + used.length : 0, on: ok, n, used }; }
     case 'rise': { const ok = V > (g.last ?? 0); return { x: ok ? 1 + (g.streak ?? 0) : 0, on: ok, n: g.last ?? 0 }; }
     case 'once': { const ok = V >= g.hp; return { x: ok ? 1 : 0, on: ok, n: g.hp }; }
@@ -154,8 +160,9 @@ export function wishOf(w, { seq, u, line, r, V, g }) {
 }
 
 // ---- 夜の始まり ----
-export function newNight(seed = 1, night = 0, pot = 'plain') {
+export function newNight(seed = 1, night = 0, pot = null) {
   const N = NIGHTS[night];
+  pot ??= N.pot;
   const s = { v: SAVE_VERSION, seed: seed >>> 0, seed0: seed >>> 0, night, potId: pot, nid: 1, turn: 0, bossTurn: 0, phase: 'guests', dashi: 0, pot: [], next: [], out: [], hand: [], seats: [null, null, null], queue: [], sticks: N.turns, served: [], score: 0, best: 0, bestSeq: [] };
   const all = shuffle(s, Object.entries(POTS[pot].bag).flatMap(([k, n]) => Array(n).fill(k)));
   s.next = all.splice(0, 5);
@@ -288,6 +295,7 @@ export function shoot(s0, u, markId) {
     const before = g.hp;
     g.hp = Math.max(0, g.hp - a.total);
     if (a.wish.on && g.id === 'akaoni') g.used = [...(g.used ?? []), a.wish.n]; // 食べた長さは、もう食べない。種類が増えるほど倍率が上がる
+    if (g.id === 'kyubi') g.tails = (g.tails ?? TAILS).filter((k) => !a.wish.got.includes(k));
     if (a.wish.on && g.id === 'gasha') { g.last = a.base; g.streak = (g.streak ?? 0) + 1; } // 前より大きい串だけ食べる。続くほど倍率が上がる
     s.bossTurn++;
     s.sticks--;

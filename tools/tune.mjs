@@ -6,7 +6,7 @@ import { par, worker } from './par.mjs';
 const mid = (a, q = 0.5) => { const b = [...a].sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(b.length * q))] ?? 0; };
 const WHO = [['いそぐ人 6', { look: 6 }], ['ふつう 15', { look: 15 }], ['よく見る 40', { look: 40, put: true }], ['全部見る', { look: 'all', put: true }], ['先も考える', { look: 'all', plan: 8, put: true }]];
 if (!worker(({ night, who, from, m, pot }) => { const R = []; for (let i = from; i < from + m; i++) { const r = playNight(newNight(1000 + i * 37, night, pot), { ...WHO[who][1], seed: i + 1 }); R.push({ served: r.s.served.length, win: r.s.win, best: r.s.best, log: r.log.map((x) => ({ t: x.t, b: x.phase === 'boss', total: x.total, n: x.n, on: x.on, full: x.full })) }); } return R; })) {
-  const M = Number(process.argv[2] ?? 24), pot = process.argv[3] ?? 'plain';
+  const M = Number(process.argv[2] ?? 24), pot = process.argv[3] ?? null;
   const f = (n) => Math.round(n).toLocaleString('ja-JP');
   const jobs = [], key = [];
   NIGHTS.forEach((_, night) => WHO.forEach((w, who) => { const m = who === 4 ? Math.min(M, 8) : M; const c = who === 4 ? 2 : who === 3 ? 8 : m; for (let i = 0; i < m; i += c) { jobs.push({ night, who, from: i, m: Math.min(c, m - i), pot }); key.push([night, who]); } }));

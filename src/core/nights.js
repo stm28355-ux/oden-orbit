@@ -6,10 +6,10 @@ const g3 = ['potato', 'ganmo', 'chikuwa', 'kinchaku', 'daikon', 'egg', 'konbu', 
 const g4 = ['naruto', 'chikuwa', 'naruto', 'kinchaku', 'tsumire', 'ganmo', 'konnyaku', '+dashi', '+stick', 'tako'];
 const g5 = ['tako', 'konbu', 'tsumire', 'chikuwa', 'kinchaku', 'potato', 'ganmo', 'naruto', 'egg', '+dashi', '+stick'];
 export const NIGHTS = [
-  { id: 'n1', name: '一の夜', turns: 12, bossTurns: 4, pat: 6, hp: 28, grow: 1.2, big: 'onyudo', boss: 600, sky: [], guests: ['daruma', 'zashiki', 'kappa'], gifts: g1, start: [{ id: 'daruma', gift: 'chikuwa' }, { id: 'zashiki', gift: 'kinchaku' }, { id: 'kappa', gift: 'tsumire' }] },
-  { id: 'n2', name: '二の夜', turns: 15, bossTurns: 5, pat: 6, hp: 32, grow: 1.18, big: 'akaoni', boss: 4000, sky: [], guests: ['neko', 'chochin', 'kasa', 'kappa', 'daruma'], gifts: g2 },
-  { id: 'n3', name: '三の夜', turns: 16, bossTurns: 5, pat: 6, hp: 40, grow: 1.2, big: 'onyudo', boss: 5500, sky: ['hot'], guests: ['tanuki', 'hitotsume', 'chochin', 'zashiki', 'neko'], gifts: g3 },
-  { id: 'n4', name: '四の夜', turns: 17, bossTurns: 5, pat: 6, hp: 40, grow: 1.18, big: 'gasha', boss: 3000, sky: ['snow'], guests: ['yuki', 'amanojaku', 'kasa', 'tanuki', 'kappa'], gifts: g4 },
-  { id: 'n5', name: '五の夜', turns: 18, bossTurns: 5, pat: 6, hp: 44, grow: 1.19, big: 'akaoni', boss: 5000, sky: ['karashi'], guests: ['rokuro', 'nurikabe', 'hitotsume', 'yuki', 'daruma', 'neko'], gifts: g5 },
-  { id: 'n6', name: '六の夜', turns: 20, bossTurns: 6, pat: 6, hp: 44, grow: 1.19, big: 'gasha', boss: 12000, sky: ['snow', 'karashi'], guests: ['rokuro', 'nurikabe', 'amanojaku', 'tanuki', 'chochin', 'zashiki', 'kasa', 'hitotsume'], gifts: g5 },
+  { id: 'n1', pot: 'plain', name: '一の夜', turns: 12, bossTurns: 4, pat: 6, hp: 28, grow: 1.2, big: 'onyudo', boss: 600, sky: [], guests: ['daruma', 'zashiki', 'kappa'], gifts: g1, start: [{ id: 'daruma', gift: 'chikuwa' }, { id: 'zashiki', gift: 'kinchaku' }, { id: 'kappa', gift: 'tsumire' }] },
+  { id: 'n2', pot: 'umi', name: '二の夜', turns: 15, bossTurns: 5, pat: 6, hp: 32, grow: 1.18, big: 'akaoni', boss: 6000, sky: [], guests: ['neko', 'chochin', 'kasa', 'kappa', 'daruma'], gifts: g2 },
+  { id: 'n3', pot: 'imo', name: '三の夜', turns: 16, bossTurns: 5, pat: 6, hp: 40, grow: 1.2, big: 'onyudo', boss: 5500, sky: ['hot'], guests: ['tanuki', 'hitotsume', 'chochin', 'zashiki', 'neko'], gifts: g3 },
+  { id: 'n4', pot: 'plain', name: '四の夜', turns: 17, bossTurns: 5, pat: 6, hp: 40, grow: 1.18, big: 'gasha', boss: 2600, sky: ['snow'], guests: ['yuki', 'amanojaku', 'kasa', 'tanuki', 'kappa'], gifts: g4 },
+  { id: 'n5', pot: 'neri', name: '五の夜', turns: 18, bossTurns: 5, pat: 6, hp: 44, grow: 1.19, big: 'akaoni', boss: 4200, sky: ['karashi'], guests: ['rokuro', 'nurikabe', 'hitotsume', 'yuki', 'daruma', 'neko'], gifts: g5 },
+  { id: 'n6', pot: 'imo', name: '六の夜', turns: 20, bossTurns: 6, pat: 6, hp: 44, grow: 1.19, big: 'kyubi', boss: 14000, sky: ['snow', 'karashi'], guests: ['rokuro', 'nurikabe', 'amanojaku', 'tanuki', 'chochin', 'zashiki', 'kasa', 'hitotsume'], gifts: g5 },
 ];

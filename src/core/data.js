@@ -56,4 +56,5 @@ export const GUESTS = {
   onyudo:   { name: '大入道', wish: 'boss', mult: 1, big: 1 },
   akaoni:   { name: '赤鬼', wish: 'newlen', mult: 1, big: 1 },
   gasha:    { name: 'がしゃどくろ', wish: 'rise', mult: 1, big: 1 },
+  kyubi:    { name: '九尾の狐', wish: 'nine', mult: 1, big: 1 },
 };
