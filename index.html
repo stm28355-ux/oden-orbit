@@ -2,15 +2,18 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="雪の夜の屋台に浮かぶ、まん丸なだしの玉。回して、重ねて、串を一本。3Dのおでんパズル。">
 <title>Oden Orbit</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23f0a63c'/><path d='M3 27L29 5' stroke='%23fff3d6' stroke-width='3'/><circle cx='11' cy='20' r='4.500' fill='%23fff'/><circle cx='20' cy='12.500' r='4.500' fill='%23c8455c'/></svg>">
+<link rel="modulepreload" href="src/vendor/three.module.js">
 <link rel="stylesheet" href="style.css">
 </head>
-<!-- 仮の画面。骨組み（どこに何を置くか）は入れていない。docs/plan.md の「画面の顔」を決めてから、ここに描く。
-     決めたら data-face に一言を書く（none のまま 0.2.0 に上げるとテストが止める） -->
-<body data-screen="start" data-face="none">
-<div id="app"></div>
+<body data-screen="load" data-face="雪の夜の屋台に浮かぶ、だしの玉">
+<canvas id="view" aria-label="だしの玉"></canvas>
+<div id="hud"></div>
 <div id="dialog-root"></div>
+<div id="veil"><p>だしを取っています<i></i></p></div>
 <script type="module" src="src/ui/main.js"></script>
 </body>
 </html>

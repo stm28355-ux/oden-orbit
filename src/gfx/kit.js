@@ -22,13 +22,13 @@ export function clay({ fog = 0, glow = 0, rough = 0.6, low = false } = {}) {
     Object.assign(s.uniforms, U);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform float uFog,uDim,uSoak,uGlow,uFlash,uNear,uFar;')
-      .replace('#include <color_fragment>', '#include <color_fragment>\nvec3 soaked=diffuseColor.rgb*vec3(.72,.40,.16)*1.25;diffuseColor.rgb=mix(diffuseColor.rgb,soaked,uSoak);')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nvec3 soaked=diffuseColor.rgb*vec3(.66,.27,.07);diffuseColor.rgb=mix(diffuseColor.rgb,soaked,uSoak);')
       .replace('#include <opaque_fragment>', `float rim=pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.6);
         outgoingLight+=diffuseColor.rgb*vec3(1.,.66,.36)*rim*.55+diffuseColor.rgb*vec3(1.,.74,.5)*.10;
-        outgoingLight+=diffuseColor.rgb*uGlow;
+        outgoingLight+=diffuseColor.rgb*(uGlow+vec3(1.,.62,.32)*.30*uFog);
         float dz=smoothstep(uNear,uFar,vViewPosition.z);
-        outgoingLight=mix(outgoingLight,vec3(.96,.62,.20),dz*.55*uFog);
-        outgoingLight=mix(outgoingLight,vec3(.80,.47,.13),uDim*.62);
+        outgoingLight=mix(outgoingLight,vec3(.93,.41,.06),dz*.42*uFog);
+        outgoingLight=mix(outgoingLight,vec3(.80,.35,.05),uDim*.62);
         outgoingLight+=uFlash*vec3(1.,.9,.7);
         #include <opaque_fragment>`);
   };

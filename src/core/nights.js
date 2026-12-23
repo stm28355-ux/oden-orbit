@@ -13,3 +13,5 @@ export const NIGHTS = [
   { id: 'n5', pot: 'neri', name: '五の夜', turns: 18, bossTurns: 5, pat: 6, hp: 44, grow: 1.19, big: 'akaoni', boss: 4200, sky: ['karashi'], guests: ['rokuro', 'nurikabe', 'hitotsume', 'yuki', 'daruma', 'neko'], gifts: g5 },
   { id: 'n6', pot: 'imo', name: '六の夜', turns: 20, bossTurns: 6, pat: 6, hp: 44, grow: 1.19, big: 'kyubi', boss: 14000, sky: ['snow', 'karashi'], guests: ['rokuro', 'nurikabe', 'amanojaku', 'tanuki', 'chochin', 'zashiki', 'kasa', 'hitotsume'], gifts: g5 },
 ];
+// 終わりのない夜。勝つたびに深く（level）なる
+NIGHTS.push({ id: 'n7', name: '百鬼夜行', pot: 'plain', turns: 20, bossTurns: 6, pat: 6, hp: 50, grow: 1.2, big: ['gasha', 'akaoni', 'kyubi', 'onyudo'], boss: 12000, bosses: { gasha: 6000, akaoni: 9000, kyubi: 16000, onyudo: 9000 }, sky: ['hot', 'snow', 'karashi'], guests: ['kappa', 'daruma', 'chochin', 'zashiki', 'neko', 'kasa', 'hitotsume', 'tanuki', 'amanojaku', 'nurikabe', 'yuki', 'rokuro'], gifts: g5, endless: true });

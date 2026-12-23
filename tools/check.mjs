@@ -1,55 +1,38 @@
-// 押して通す確かめ（手順13）。本物のブラウザ（画面なし）で、始める道・閉じる道を押して通し、エラーがないかを見る。
-// 見本：行動を押す → 用語集を開いて選び、窓の外で閉じる → 設定を開いて Esc で閉じる → 読み込み直して続きから → 消すボタンは2回押し。
-// 中身に合わせて書き換える（×・Esc・窓の外・「もう一度」・最初の案内の文の通りに押す、を全部）。
+// 押して通す確かめ（手順13）。本物のブラウザ（画面なし）に、本物のマウスとキーの合図を送って、始まりから夜の終わりまで通す。
 // node tools/check.mjs（合わない所があれば終わりの番号が 1）
-import { launch, attach, sleep } from './cdp.mjs';
-import { serve } from './serve.mjs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-
-const server = await serve(5392);
-const conn = await launch({ headless: true, port: 9392, userDataDir: join(tmpdir(), `pc-${Date.now()}`) });
-const errors = [];
-const bad = [];
-const ok = (name, v) => { console.log(`${v ? '○' : '×'} ${name}`); if (!v) bad.push(name); };
+import { launch, attach, sleep } from './cdp.mjs'; import { serve } from './serve.mjs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
+const port = 5392, server = await serve(port), conn = await launch({ headless: true, port: 9392, userDataDir: join(tmpdir(), `pc-${Date.now()}`) }), errors = [], bad = [];
+const ok = (name, v, more = '') => { console.log(`${v ? '○' : '×'} ${name}${v ? '' : ` ${more}`}`); if (!v) bad.push(name); };
 try {
-  const { targetId } = await conn.send('Target.createTarget', { url: 'about:blank' });
-  const p = await attach(conn, targetId);
-  await p.send('Runtime.enable');
-  conn.on((m) => {
-    if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description);
-    if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map((a) => a.value).join(' '));
-  });
-  const open = async (q) => {
-    await p.send('Page.navigate', { url: `http://localhost:5392/${q}` });
-    await sleep(100);
-    for (let i = 0; i < 50 && !(await p.evaluate('window.__ready === true').catch(() => false)); i++) await sleep(100);
-  };
-  const click = (sel) => p.evaluate(`document.querySelector('${sel}').click()`, { gesture: true });
-  const has = (sel) => p.evaluate(`!!document.querySelector('${sel}')`);
-  const saved = () => p.evaluate('JSON.parse(localStorage.getItem("oden-orbit-test") || "null")?.turns ?? 0');
-
-  await open('?test=start');
-  for (let i = 0; i < 3; i++) await click('[data-act="act:push"]');
-  ok('押した分が保存される', (await saved()) === 3);
-  await click('[data-act=help]');
-  await click('[data-gl=shake]');
-  ok('用語集で選べる', (await p.evaluate('document.querySelector("[data-gl-view] h3").textContent')) === '振る');
-  await p.evaluate('document.querySelector(".dlg-back").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }))');
-  ok('窓の外で閉じる', !(await has('.dlg')));
-  await click('[data-act=settings]');
-  await p.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
-  await sleep(100);
-  ok('Esc で閉じる', !(await has('.dlg')));
-  await open('?test');
-  await click('[data-act="act:push"]');
-  ok('読み込み直すと続きから', (await saved()) === 4);
-  await click('[data-act=settings]');
-  await click('[data-act=reset]');
-  ok('消すボタンは1回では効かない', (await saved()) === 4);
-  await click('[data-act=reset]');
-  ok('2回目で消える', (await saved()) === 0 && !(await has('.dlg')));
-  ok(`エラー 0（${errors.length}）`, !errors.length);
-  if (errors.length) console.log(errors.join('\n'));
+  const { targetId } = await conn.send('Target.createTarget', { url: 'about:blank' }), p = await attach(conn, targetId); await p.send('Runtime.enable'); await p.send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 657, deviceScaleFactor: 1, mobile: false });
+  conn.on((m) => { if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description); if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map((a) => a.value).join(' ')); });
+  const ev = (e) => p.evaluate(e), until = async (e, n = 80) => { for (let i = 0; i < n; i++) { if (await ev(e).catch(() => false)) return true; await sleep(50); } return false; };
+  const open = async (q) => { await p.send('Page.navigate', { url: `http://localhost:${port}/${q}` }); await sleep(100); await until('window.__ready === true', 400); await ev('window.__fast = 8; 1'); };
+  const mouse = (type, x, y, o = {}) => p.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, ...o });
+  const move = (x, y) => p.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'none' }), press = async (x, y, o) => { await move(x, y); await mouse('mousePressed', x, y, o); await mouse('mouseReleased', x, y, o); await sleep(30); };
+  const at = (sel) => ev(`(()=>{const r=document.querySelector('${sel}').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`), click = async (sel) => press(...await at(sel));
+  const key = async (k, code = k, vk = 0, hold = 0) => { await p.send('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code, windowsVirtualKeyCode: vk }); if (hold) await sleep(hold); await p.send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: vk }); await sleep(30); };
+  const item = (i) => ev(`(()=>{const [id,it]=[...__view.items].map(e=>[e,__view.project(e[1].m.position)]).sort((a,b)=>a[1].z-b[1].z)[${i}][0];const q=__view.project(it.m.position);return [id,q.x,q.y]})()`), idle = () => until('!__oden.busy && __view.tweens.length === 0', 200), state = (k) => ev(`__oden.s?.${k}`);
+  // 始まり → 初めての夜
+  await open('?test'); await ev('localStorage.clear()'); await open('?test'); ok('始まりの画面', (await ev('document.body.dataset.screen')) === 'title'); await press(683, 300); ok('空きを押しても、のれんをくぐる', await until('__oden.mode === "night"'), await ev('__oden.mode')); await idle();
+  ok('初めは一の夜', (await state('night')) === 0); ok('最初の案内が出る', (await ev('document.querySelector(".tip").textContent')) === '具を1つ押す');
+  await sleep(200); const [id, x, y] = await item(0); await move(x, y); ok('乗せるだけで、今の串が見える', (await ev('__oden.a?.mark')) === id); await press(x, y); ok('押すと軸になる', (await ev('__oden.lock')) === id);
+  const u0 = await ev('[...__view.u]'); await mouse('mousePressed', 1000, 400); for (let i = 1; i <= 8; i++) await mouse('mouseMoved', 1000 - i * 12, 400 - i * 3); await mouse('mouseReleased', 904, 376); await sleep(300); const u1 = await ev('[...__view.u]'); ok('引くと回る', Math.hypot(...u0.map((v, i) => v - u1[i])) > 0.2); ok('回しても軸は残る', (await ev('__oden.lock')) === id);
+  await idle(); const best = await ev('JSON.stringify([__oden.found.size, [...__oden.found.values()].sort((a,b)=>b.total-a.total)[0]?.total])'); await click('[data-act=found]'); await sleep(200); await idle(); ok('見つけた串を押すと、その串に戻る', (await ev('__oden.a.total')) === JSON.parse(best)[1], `${best} ${await ev('__oden.a.total')}`);
+  const want = await ev('__oden.a.total'); { const q = await ev('(()=>{const it=__view.items.get(__oden.lock);const q=__view.project(it.m.position);return [q.x,q.y]})()'); await press(...q); } ok('軸をもう一度押すと打つ', await until('__oden.busy')); await idle(); ok('見えていた値の通りに入る', (await state('turn')) === 1 && (await state('score')) === want, `${await state('score')} ${want}`);
+  await open('?test'); await press(683, 300); await until('__oden.mode === "night"'); await idle(); ok('読み込み直すと、続きから', (await state('turn')) === 1);
+  // 皿・お盆・キー
+  await click('[data-act=seat][data-v="1"]'); await sleep(200); await idle(); ok('客の皿を押すと、その客が奥に来る', (await ev('import("/src/core/game.js").then(m=>m.seatOf(__view.u))')) === 1); await key('3'); await sleep(200); await idle(); ok('数字のキーでも向く', (await ev('import("/src/core/game.js").then(m=>m.seatOf(__view.u))')) === 2);
+  await click('[data-act=book]'); ok('おしながきが開く', await ev('!!document.querySelector(".dlg")')); for (const t of ['food', 'guest', 'feat', 'rec']) { await click(`[data-tab=${t}]`); ok(`タブ ${t}`, (await ev('document.querySelector(".page").children.length')) > 0); } await press(20, 640); ok('お盆の外で閉じる', !(await ev('!!document.querySelector(".dlg")')));
+  await click('[data-act=settings]'); await key('Escape', 'Escape', 27); ok('Esc で閉じる', !(await ev('!!document.querySelector(".dlg")')));
+  await key('e'); ok('E で軸を選べる', (await ev('__oden.lock')) != null); const a0 = await ev('__view.u[0]'); await key('ArrowRight', 'ArrowRight', 39, 200); ok('矢印で回る', Math.abs((await ev('__view.u[0]')) - a0) > 0.02); await idle(); const t0 = await state('turn'); await key(' ', 'Space', 32); await until('__oden.busy', 10); await idle(); ok('スペースで打つ', (await state('turn')) === t0 + 1);
+  // 土産を入れる・戻す
+  await ev('__oden.s.hand.push("chikuwa","tako"); __oden.s = structuredClone(__oden.s); __oden.lock = null; document.querySelector("[data-act=seat]").click(); 1'); await idle(); await ev('import("/src/ui/hud.js").then(m=>m.hand(__oden.s,null,false))'); const n0 = await ev('__oden.s.pot.length'), h0 = await ev('__oden.s.hand.length'); await click('[data-act=hold][data-v=tako]'); await press(690, 330); ok('土産を玉に入れる', (await ev('__oden.s.pot.length')) === n0 + 1 && (await ev('__oden.s.hand.length')) === h0 - 1); await press(1000, 300, { button: 'right', buttons: 2 }); ok('右クリックで戻る', (await ev('__oden.s.hand.length')) === h0, await ev('__oden.s.hand.length'));
+  // ボットの手で、夜の終わりまで（打つのは画面の「打つ」）
+  let toBoss = false, n = 0; while ((await ev('__oden.mode')) === 'night' && n++ < 40) { const c = await ev('import("/src/core/bot.js").then(m=>{const c=m.choose(__oden.s,{look:"all"});__view.u=[...c.u];__oden.lock=null;__oden.held=null;return c.id})'); await sleep(60); await idle(); const q = await ev(`(()=>{const q=__view.project(__view.items.get(${c}).m.position);return [q.x,q.y]})()`); await press(...q); await idle(); const t = await state('turn'); await click('[data-act=go]'); if (!(await until(`__oden.busy || __oden.s.turn > ${t}`, 40))) { ok('打てる', false, `手番 ${t}`); break; } await until('!__oden.busy || __oden.mode === "end"', 300); if ((await state('phase')) === 'boss') toBoss = true; }
+  ok(`大物が来て、夜が終わる（${n}本）`, toBoss && (await ev('__oden.mode')) === 'end'); ok('終わりのお盆が出る', await ev('!!document.querySelector(".dlg[data-kind=end]")')); await click('.dlg [data-act=close]'); await sleep(60); ok('閉じても、次へ進む皿が残る', await ev('!!document.querySelector(".after [data-act=lobby]")')); await click('.after [data-act=end]'); ok('結果をもう一度見られる', await ev('!!document.querySelector(".dlg[data-kind=end]")')); await click('.dlg [data-act=lobby]'); await sleep(60); ok('夜を選ぶ画面へ', (await ev('document.body.dataset.screen')) === 'lobby');
+  await click('[data-act=night][data-v="6"]'); ok('開いていない夜は始められない', await ev('document.querySelector("[data-act=begin]").disabled')); await click('[data-act=night][data-v="0"]'); await click('[data-act=pot][data-v=umi]'); await click('[data-act=begin]'); await until('__oden.mode === "night"'); ok('選んだ鍋で始まる', (await state('potId')) === 'umi'); await idle();
+  await click('[data-act=settings]'); await click('[data-act=wipe]'); ok('消すは1回では効かない', await ev('!!document.querySelector(".dlg")')); await click('[data-act=wipe]'); await sleep(60); ok('2回目で消えて、始まりに戻る', (await ev('document.body.dataset.screen')) === 'title' && !(await ev('JSON.parse(localStorage.getItem("oden-orbit-test-records")).counts.shots')));
+  ok(`エラー 0（${errors.length}）`, !errors.length); if (errors.length) console.log([...new Set(errors)].join('\n'));
 } finally { await conn.close(); server.close(); }
 process.exitCode = bad.length ? 1 : 0;

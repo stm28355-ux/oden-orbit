@@ -160,10 +160,10 @@ export function wishOf(w, { seq, u, line, r, V, g }) {
 }
 
 // ---- 夜の始まり ----
-export function newNight(seed = 1, night = 0, pot = null) {
+export function newNight(seed = 1, night = 0, pot = null, level = 0) {
   const N = NIGHTS[night];
   pot ??= N.pot;
-  const s = { v: SAVE_VERSION, seed: seed >>> 0, seed0: seed >>> 0, night, potId: pot, nid: 1, turn: 0, bossTurn: 0, phase: 'guests', dashi: 0, pot: [], next: [], out: [], hand: [], seats: [null, null, null], queue: [], sticks: N.turns, served: [], score: 0, best: 0, bestSeq: [] };
+  const s = { v: SAVE_VERSION, seed: seed >>> 0, seed0: seed >>> 0, night, level, potId: pot, nid: 1, turn: 0, bossTurn: 0, phase: 'guests', dashi: 0, pot: [], next: [], out: [], hand: [], seats: [null, null, null], queue: [], sticks: N.turns, served: [], score: 0, best: 0, bestSeq: [] };
   const all = shuffle(s, Object.entries(POTS[pot].bag).flatMap(([k, n]) => Array(n).fill(k)));
   s.next = all.splice(0, 5);
   for (const k of all) s.pot.push(make(s, k, rndDir(s).map((x) => x * R_IN * Math.cbrt(roll(s)))));
@@ -190,7 +190,9 @@ function giftFor(s) {
   if (!s.giftBag.length) s.giftBag = shuffle(s, [...N.gifts]);
   return s.giftBag.shift();
 }
-export const hungerAt = (s, t) => { const N = NIGHTS[s.night]; return Math.round(N.hp * N.grow ** t); };
+export const hungerAt = (s, t) => { const N = NIGHTS[s.night]; return Math.round(N.hp * 1.25 ** (s.level ?? 0) * N.grow ** t); };
+export const bigOf = (s) => { const N = NIGHTS[s.night]; return Array.isArray(N.big) ? N.big[(s.seed0 + s.level) % N.big.length] : N.big; };
+export const bossHp = (s) => { const N = NIGHTS[s.night]; return Math.round((N.bosses?.[bigOf(s)] ?? N.boss) * 1.7 ** (s.level ?? 0)); };
 function seatNext(s, i, fixed) {
   const N = NIGHTS[s.night];
   if (s.phase !== 'guests') { s.seats[i] = null; return; }
@@ -322,7 +324,8 @@ function startBoss(s, ev) {
   s.phase = 'boss';
   s.bossTurn = 0;
   s.sticks = N.bossTurns + (s.spare ?? 0);
-  s.seats = [{ id: N.big, hp: N.boss, max: N.boss, pat: 99, gift: null, n: s.nid++ }, null, null];
+  const hp = bossHp(s);
+  s.seats = [{ id: bigOf(s), hp, max: hp, pat: 99, gift: null, n: s.nid++ }, null, null];
   ev.boss = true;
 }
 
