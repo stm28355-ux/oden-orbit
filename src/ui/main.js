@@ -28,7 +28,8 @@ function look() {
   const id = G.lock ?? (G.held ? null : G.hover), a = id == null ? null : aim(s, V.u, id), was = G.a;
   if (a) { a.key = a.seq.map((h) => h.id).join() + ':' + a.seat; a.mark = id; a.u = [...V.u]; }
   G.a = a; V.mark(a, id, G.lock != null);
-  if (a?.key !== was?.key || (a && a.total !== was?.total)) {
+  const now = a ? `${a.key}|${a.total}` : '-';
+  if (now !== G.shown) { G.shown = now; // G.shown を空にすると、次に必ず描き直す（打った後・戻した後）
     if (a && G.lock != null && a.seq.length > (was?.mark === id ? was.seq.length : 0)) play('tick', a.seq.length - 1);
     if (a && a.guest && a.wish.x > 0) { const k = s.phase === 'boss' ? a.key : a.seat, f = G.found.get(k); if (!f || a.total > f.total) G.found.set(k, { u: a.u, mark: id, total: a.total, gid: a.guest.id, key: a.key }); }
     H.total(a); drawStrip(a); H.seats(s, a);
@@ -55,7 +56,7 @@ function tips() {
   H.tip(t, lead);
 }
 const tellHand = () => H.hand(G.s, G.held, G.undo.length > 0);
-function drawAll() { const s = G.s; H.corner(s); H.seats(s, null); H.total(null); tellHand(); G.a = null; drawStrip(null); look(); }
+function drawAll() { const s = G.s; H.corner(s); H.seats(s, null); H.total(null); tellHand(); G.a = G.shown = null; drawStrip(null); look(); }
 
 // ---------- 向き ----------
 function turn(daz, del) { const { az, el } = azel(V.u); V.u = clampEl(dirOf(az + daz, el + del)); G.moved = true; }
@@ -78,7 +79,7 @@ async function fire() {
   const s = G.s, u = norm(V.u.map((x) => Math.round(x * 1e4) / 1e4)), id = G.a.mark, r = shoot(s, u, id), ev = r.ev; if (!ev) return;
   const a = aim(s, u, id); G.busy = true; V.u = u; G.vel = [0, 0]; turning++;
   note('盤', `打つ:${id}:${u.map((x) => x.toFixed(4)).join('/')}:${a.seq.length}:${a.total}:${a.guest?.id ?? ''}`);
-  G.lock = G.hover = G.held = null; V.hold(null); G.found.clear(); G.undo = []; G.a = null; document.body.classList.add('firing'); V.setStrip([], {}); play('swing');
+  G.lock = G.hover = G.held = null; V.hold(null); G.found.clear(); G.undo = []; G.a = G.shown = null; document.body.classList.add('firing'); V.setStrip([], {}); play('swing');
   const rev = a.wishId === 'reverse', tone = (x) => (x.t === '+' ? '#fff3d6' : x.t === 'stop' || x.v < 1 ? '#a9c8ff' : '#ffd45e');
   await V.fire(a, ev, {
     note: (i, step, pos) => { const q = rev ? a.steps[a.steps.length - 1 - i] : step; play('stab', i); H.pop(q.op.t === 'echo' ? 'もう一度！' : opText(q.op), opClass(q.op), pos); if (!rev) V.number(num(q.v), { y: 0.66, size: 1 + Math.min(0.7, i * 0.08), color: tone(q.op) }); if (q.op.t !== '+' && !calm) V.shake = Math.max(V.shake, 0.1); },
@@ -109,7 +110,7 @@ function record(s, a, r) {
 
 // ---------- 夜の始まりと終わり ----------
 function setNight(s, { instant = false } = {}) {
-  closeAll(); face('night'); G.s = s; G.lock = G.hover = G.held = G.a = null; G.found.clear(); G.undo = []; G.busy = false; G.off = null; V.num.visible = false; V.free = null; V.speed = 1; V.dist = 21; V.look.set(0, 0, 0); V.clearPot(); V.hold(null); [0, 1, 2].forEach((i) => V.setGuest(i, null)); V.u = [...eyeFor(0, 0.2)];
+  closeAll(); face('night'); G.s = s; G.lock = G.hover = G.held = G.a = G.shown = null; G.found.clear(); G.undo = []; G.busy = false; G.off = null; V.num.visible = false; V.free = null; V.speed = 1; V.dist = 21; V.look.set(0, 0, 0); V.clearPot(); V.hold(null); [0, 1, 2].forEach((i) => V.setGuest(i, null)); V.u = [...eyeFor(0, 0.2)];
   V.stall.G.visible = true; H.buildHud(hud, act); V.sync(s, { instant }); s.seats.forEach((g, i) => V.setGuest(i, g, { instant })); setMood(s.phase === 'boss' ? 1 : 0); drawAll(); G.t0 = performance.now();
 }
 function begin(night, pot = null, seed = (Math.random() * 4294967296) >>> 0) {
@@ -167,11 +168,11 @@ function act(k, v) {
   if (k === 'hold') { G.held = G.held === v ? null : v; G.lock = null; V.hold(G.held); play(G.held ? 'plate' : 'no'); tellHand(); look(); }
   if (k === 'undo') undo();
 }
-function undo() { const p = G.undo.pop(); if (!p) return; note('盤', '戻す'); G.s = p; V.sync(p); G.lock = null; G.found.clear(); G.a = null; play('drop'); store.save(p); tellHand(); look(); }
+function undo() { const p = G.undo.pop(); if (!p) return; note('盤', '戻す'); G.s = p; V.sync(p); G.lock = null; G.found.clear(); G.a = G.shown = null; play('drop'); store.save(p); tellHand(); look(); }
 function put(x, y) {
   const at = V.onPlane(x, y), i = G.s.hand.indexOf(G.held); if (i < 0) return; if (Math.hypot(...at) > 4.7) { G.held = null; V.hold(null); tellHand(); look(); return; }
   const u = norm(V.u.map((q) => Math.round(q * 1e4) / 1e4)), xy = at.map((q) => Math.round(q * 1e3) / 1e3); V.u = u; G.undo.push(G.s); note('盤', `入れる:${G.held}:${xy.join('/')}:${u.map((q) => q.toFixed(4)).join('/')}`);
-  G.s = place(G.s, u, xy, i); G.held = null; V.hold(null); V.sync(G.s); G.found.clear(); G.a = null; G.lock = G.s.pot.at(-1).id; play('drop'); store.save(G.s); tellHand(); look();
+  G.s = place(G.s, u, xy, i); G.held = null; V.hold(null); V.sync(G.s); G.found.clear(); G.a = G.shown = null; G.lock = G.s.pot.at(-1).id; play('drop'); store.save(G.s); tellHand(); look();
 }
 function tap(x, y, touch) {
   if (G.busy) { V.speed = 3; return; } if (G.mode !== 'night') { if (G.mode === 'title') enter(); return; }
@@ -205,7 +206,7 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('click', (e) => { if (e.detail) document.activeElement?.closest?.('button')?.blur(); });
 document.addEventListener('keyup', (e) => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (G.keys.delete(k) && !G.keys.size) snap(); });
 window.addEventListener('blur', () => G.keys.clear());
-window.addEventListener('resize', () => { V.resize(); if (G.mode === 'night' && !G.busy) { const a = G.a; G.a = null; if (a) look(); } });
+window.addEventListener('resize', () => { V.resize(); if (G.mode === 'night' && !G.busy) { const a = G.a; G.a = G.shown = null; if (a) look(); } });
 
 // ---------- 毎フレーム ----------
 let slow = 0, frames = 0, secs = 0;
