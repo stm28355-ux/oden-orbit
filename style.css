@@ -84,3 +84,7 @@ svg { width: 1em; height: 1em; display: block; }
 .say { position: absolute; left: 14px; top: 21.5em; display: flex; gap: .6em; align-items: center; width: 17em; padding: .45em .9em .45em .5em; border-radius: 1.6em; background: #141a40b8; } .say img { width: 2.9em; height: 2.9em; border-radius: 50%; background: #fffaf0; } .say b { display: block; color: #ffe27a; } .say span { font-size: max(11px, .92em); line-height: 1.35; } .firing .say { opacity: 0; }
 @media (max-width: 1100px) { .say { width: 13em; } } @media (max-width: 760px) { .say { top: auto; bottom: 18em; left: 8px; width: auto; max-width: 22em; padding: .2em .8em .2em .3em; } .say img { width: 2.2em; height: 2.2em; } } @media (max-height: 460px) { .say { top: 16.6em; width: 13em; } }
 .sticks { transition: opacity .25s; } .firing .sticks { opacity: .15; }
+@media (max-width: 760px) { .night small { font-size: 11px; letter-spacing: -.02em; } }
+.dlg .end { overflow: hidden; padding: 0 .3em; }
+/* 案内の文は、串の見本（下の一列）のすぐ上。いつも同じ場所 */
+.strip .tip { bottom: 6.3em; } .strip .tip:not(:empty) { padding: .1em .9em .15em; border-radius: 2em; background: #141a40b8; } @media (max-width: 760px) { .strip .tip { bottom: 12.7em; } .next { bottom: 17em; } .say { bottom: 19.6em; } } @media (max-height: 460px) { .strip .tip { bottom: 6em; } }

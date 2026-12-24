@@ -51,8 +51,10 @@ function drawStrip(a) {
 function tips() {
   const s = G.s, a = G.a, n = rec.counts.shots ?? 0; let t = '', lead = false;
   if (G.held) t = '玉の中を押して入れる';
+  else if (!a && s.hand.length && (rec.counts.put ?? 0) < 1) { t = '左下の土産を押すと、玉の好きな所へ入れられる'; lead = true; }
   else if (!a) { t = '具を1つ押す'; lead = n < 3; }
   else if (n < 4 && G.lock != null && a.seq.length < 2) { t = '回して、奥の具と重ねる'; lead = true; }
+  else if (n < 2 && G.lock != null) { t = '「打つ」を押すか、もう一度押す'; lead = true; }
   H.tip(t, lead);
 }
 const tellHand = () => H.hand(G.s, G.held, G.undo.length > 0);
@@ -172,7 +174,7 @@ function undo() { const p = G.undo.pop(); if (!p) return; note('盤', '戻す');
 function put(x, y) {
   const at = V.onPlane(x, y), i = G.s.hand.indexOf(G.held); if (i < 0) return; if (Math.hypot(...at) > 4.7) { G.held = null; V.hold(null); tellHand(); look(); return; }
   const u = norm(V.u.map((q) => Math.round(q * 1e4) / 1e4)), xy = at.map((q) => Math.round(q * 1e3) / 1e3); V.u = u; G.undo.push(G.s); note('盤', `入れる:${G.held}:${xy.join('/')}:${u.map((q) => q.toFixed(4)).join('/')}`);
-  G.s = place(G.s, u, xy, i); G.held = null; V.hold(null); V.sync(G.s); G.found.clear(); G.a = G.shown = null; G.lock = G.s.pot.at(-1).id; play('drop'); store.save(G.s); tellHand(); look();
+  G.s = place(G.s, u, xy, i); rec.counts.put = (rec.counts.put ?? 0) + 1; saveRec(); G.held = null; V.hold(null); V.sync(G.s); G.found.clear(); G.a = G.shown = null; G.lock = G.s.pot.at(-1).id; play('drop'); store.save(G.s); tellHand(); look();
 }
 function tap(x, y, touch) {
   if (G.busy) { V.speed = 3; return; } if (G.mode !== 'night') { if (G.mode === 'title') enter(); return; }
@@ -230,6 +232,6 @@ async function boot() {
   await Promise.all(all.map(([k, x]) => load(k, x).then(() => p.style.setProperty('--p', `${(++n / all.length * 100).toFixed(0)}%`))));
   Object.assign(PIC, await thumbs([...Object.keys(FOODS).map((k) => ['food', k, { soak: k === 'daikon' ? 0.3 : 0 }]), ...[0, 3, 5, 8].map((i) => ['food', 'daikon', { soak: i / 8, key: `daikon${i}` }]), ['food', 'egg', { soak: 0.85, key: 'egg6' }], ...Object.keys(GUESTS).map((k) => ['yokai', k])], 160));
   title(); await import('./scenes.js').then((m) => m.setup({ G, V, setNight, title, lobby, look, act, turnTo, endNight, rec, begin, drawLobby }));
-  const T = TEST && SCENES[SCENE]; if (T) await T.setup(); window.__go = async (k) => { V.speed = 1; await SCENES[k].setup(); }; window.__scenes = Object.entries(SCENES).map(([name, v]) => ({ name, note: v.note })); loop(tick); $('#veil').classList.add('off'); setTimeout(() => { V.frame(0); window.__ready = true; }, 60);
+  const T = TEST && SCENES[SCENE]; if (TEST) $('#veil').style.transition = 'none'; if (T) await T.setup(); window.__go = async (k) => { V.speed = 1; await SCENES[k].setup(); }; window.__scenes = Object.entries(SCENES).map(([name, v]) => ({ name, note: v.note })); loop(tick); $('#veil').classList.add('off'); setTimeout(() => { V.frame(0); window.__ready = true; }, 60);
 }
 boot();

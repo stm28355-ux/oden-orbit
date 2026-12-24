@@ -14,7 +14,11 @@
 <div id="hud"></div>
 <div id="dialog-root"></div>
 <div id="veil"><p>だしを取っています<i></i></p></div>
-<script>window.__ready = false;</script>
+<script>
+window.__ready = false;
+// 立体の絵（WebGL）が使えない機械では、幕の文で知らせる
+for (const k of ['error', 'unhandledrejection']) addEventListener(k, () => { if (!window.__ready) document.querySelector('#veil p').textContent = '立体の絵を出せませんでした。別のブラウザか、別の機械でお試しください'; });
+</script>
 <script type="module" src="src/ui/main.js"></script>
 </body>
 </html>

@@ -58,8 +58,8 @@ export function openSettings({ set, onSet, data, onImport, onWipe, home, onClose
 export function openEnd({ s, rec, feats, news, sec, next, opened, onNext, onAgain, onLobby, onClose }) {
   const g = s.seats[0], N = NIGHTS[s.night], name = GUESTS[g.id].name;
   const served = s.served.slice(0, s.win ? -1 : undefined);
-  openDialog({ title: `${N.name}${N.endless ? ` ${s.level + 1}` : ''}`, kind: 'end', onClose, buttons: [...(next ? [{ label: next, main: true, act: 'next', onClick: onNext }] : []), { label: s.win ? 'もう一度' : 'もう一度挑む', main: !next, act: 'again', onClick: onAgain }, { label: '夜を選ぶ', act: 'lobby', onClick: onLobby }],
-    body: `<div class="end"><div class="who">${img(g.id)}<div><b>${s.win ? `${name}、満腹！` : `${name}は、まだ食べ足りない`}</b>${s.win ? '' : `<p>あと ${num(g.hp)}。${num(g.max - g.hp)} は食べた</p>`}</div></div>
+  openDialog({ title: `${N.name}${N.endless ? ` ${s.level + 1}` : ''}`, kind: 'end', onClose, buttons: [...(next && s.win ? [{ label: next, main: true, act: 'next', onClick: onNext }] : []), { label: s.win ? 'もう一度' : 'もう一度挑む', main: !next || !s.win, act: 'again', onClick: onAgain }, ...(next && !s.win ? [{ label: next, act: 'next', onClick: onNext }] : []), { label: '夜を選ぶ', act: 'lobby', onClick: onLobby }],
+    body: `<div class="end"><div class="who">${img(g.id)}<div><b>${s.win ? `${name}、満腹！` : `${name}は、まだ食べ足りない`}</b>${s.win ? '' : `<p>${num(g.max)} のうち、${num(g.max - g.hp)} まで食べた</p>`}</div></div>
     <p>今夜の一番の串${news.best ? '<em>新記録</em>' : ''}</p><div class="big">${num(s.best)}</div><div class="line">${s.bestSeq.map((k) => img(k, FOODS[k].name)).join('')}</div>
     <p>満腹にした客 ${served.length}人</p><div class="faces">${served.map((k) => img(k, GUESTS[k].name)).join('')}</div>${feats.length ? `<p>新しい名物串</p><p class="feats">${feats.map((f) => `<em>${f.name}</em>`).join('')}</p>` : ''}${opened ? `<p class="open">${opened}</p>` : ''}</div>` });
 }
