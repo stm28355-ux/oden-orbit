@@ -9,7 +9,7 @@ let last = 0;
 
 export function setAudio(o) {
   settings = { ...settings, ...o };
-  if (master) master.gain.value = settings.mute ? 0 : settings.volume * 0.4;
+  if (master) master.gain.value = settings.mute ? 0 : settings.volume * 0.7;
   if (back) back.gain.value = settings.mute ? 0 : settings.bgm * 0.4;
 }
 

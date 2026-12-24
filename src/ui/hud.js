@@ -1,6 +1,6 @@
 // 夜の間の画面（HUD）。立体の上に、皿・串の値・湯気の吹き出しを重ねる。押された時に何をするかは main.js が渡す
 import { $, img, ICON, giftPic, GIFT_NAME, opText, opClass, xText, FOODS, GUESTS, num } from './parts.js';
-import { WISH_ICON, WISH_SHORT, WISH_WORDS, SKY_WORDS } from './words.js';
+import { FOOD_WORDS, WISH_ICON, WISH_SHORT, WISH_WORDS, SKY_WORDS } from './words.js';
 import { NIGHTS } from '../core/nights.js';
 import { wishNow, dashiMul } from '../core/game.js';
 
@@ -9,7 +9,7 @@ const put = (key, el, html) => { if (last[key] === html) return; last[key] = htm
 export function buildHud(el, on) {
   root = el; act = on; last = {};
   root.innerHTML = `<div class="seats"></div><div class="corner"><button class="dish" data-act="book" aria-label="おしながき">${ICON.book}</button><button class="dish" data-act="settings" aria-label="設定">${ICON.gear}</button></div>
-  <div class="sticks sh"></div><div class="bubble" hidden></div><div class="strip"><div class="ops"></div><div class="tip sh"></div></div><div class="found"></div><div class="total sh"></div><div class="hand"></div><button class="dish go" data-act="go" disabled><span>打つ</span></button><div class="pops"></div><div class="toast"></div>`;
+  <div class="sticks sh"></div><div class="bubble" hidden></div><div class="say" hidden></div><div class="strip"><div class="ops"></div><div class="tip sh"></div></div><div class="found"></div><div class="total sh"></div><div class="hand"></div><button class="dish go" data-act="go" disabled><span>打つ</span></button><div class="pops"></div><div class="toast"></div>`;
   root.onclick = (e) => { const b = e.target.closest('[data-act]'); if (b) act(b.dataset.act, b.dataset.v); };
 }
 export const clearHud = () => { last = {}; if (!root) return; root.innerHTML = ''; root.onclick = null; last = {}; };
@@ -35,7 +35,7 @@ export function hand(s, held, canUndo) {
 }
 // 見つけた串（客ごとに一番よい物）
 export function found(list, a) {
-  put('found', $('.found', root), list.map((f, i) => `<button data-act="found" data-v="${i}" class="${a && f.key === a.key ? 'now' : ''}" aria-label="見つけた串 ${num(f.total)}"><span>${num(f.total)}</span>${img(f.gid)}</button>`).join(''));
+  put('found', $('.found', root), list.map((f, i) => !f ? '<span class="none"></span>' : `<button data-act="found" data-v="${i}" class="${a && f.key === a.key ? 'now' : ''}" aria-label="見つけた串 ${num(f.total)}"><span>${num(f.total)}</span>${img(f.gid)}</button>`).join(''));
 }
 // 今の串：値と合計。xs は立体の見本の、横の位置
 export function strip(a, xs, gap) {
@@ -47,6 +47,8 @@ export function total(a) {
   put('total', el, !a ? '' : `${a.wish.x === 0 ? '<span class="x">食べてくれない</span>' : a.wish.x !== 1 ? `<span class="x">${num(a.base)} ${xText(a.wish.x)}</span>` : ''}<b>${num(a.total)}</b>`);
   if (a) { const e = parseFloat(getComputedStyle(el).fontSize), room = innerWidth > 760 ? 21 * e : innerWidth - 9.4 * e, w = el.offsetWidth; if (w > room) el.style.fontSize = `${(e * room / w).toFixed(1)}px`; }
 }
+// 指した具の一言（玉の外、左に出す）
+export function say(k) { const el = $('.say', root); el.hidden = !k; if (k) put('say', el, `${img(k)}<span><b>${FOODS[k].name}</b>${FOOD_WORDS[k][0]}</span>`); }
 export function goButton(on, ready) { const b = $('.go', root); b.disabled = !on; b.classList.toggle('ready', !!ready); }
 export function tip(text, lead) { const t = $('.tip', root); t.classList.toggle('lead', !!lead); put('tip', t, text); }
 // 奥の客の好み（湯気の吹き出し）

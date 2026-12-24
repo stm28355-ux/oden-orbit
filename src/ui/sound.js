@@ -13,13 +13,13 @@ export function startSong() { if (on) return; on = true; timer ||= setInterval(s
 export const setMood = (m) => { mood = m; };
 const wood = (m, v = 0.4) => { tone(hz(m), 0, 0.09, { type: 'triangle', vol: v }); tone(hz(m) * 2.76, 0, 0.05, { type: 'sine', vol: v * 0.5 }); };
 setSounds({
-  tick: (n) => tone(hz(76 + [0, 2, 4, 7, 9, 12, 14, 16][Math.min(7, n)]), 0, 0.05, { type: 'sine', vol: 0.16 }),
-  lock: () => { wood(64, 0.3); wood(71, 0.2); }, plate: () => { tone(1720, 0, 0.12, { type: 'sine', vol: 0.14 }); tone(2580, 0, 0.09, { type: 'sine', vol: 0.07 }); }, no: () => tone(150, 0, 0.12, { type: 'triangle', vol: 0.3, slide: 0.7 }),
+  tick: (n) => tone(hz(76 + [0, 2, 4, 7, 9, 12, 14, 16][Math.min(7, n)]), 0, 0.05, { type: 'triangle', vol: 0.42 }),
+  lock: () => { wood(64, 0.3); wood(71, 0.2); }, plate: () => { tone(1720, 0, 0.14, { type: 'sine', vol: 0.24 }); tone(2580, 0, 0.1, { type: 'sine', vol: 0.12 }); }, no: () => tone(150, 0, 0.12, { type: 'triangle', vol: 0.3, slide: 0.7 }),
   whoosh: () => tone(260, 0, 0.32, { type: 'sine', vol: 0.18, slide: 2.6 }), swing: () => tone(520, 0, 0.36, { type: 'sine', vol: 0.12, slide: 0.55 }),
-  stab: (i) => { const m = chordNote(i); wood(m, 0.42); tone(hz(m + 12), 0.01, 0.55, { type: 'sine', vol: 0.2 }); tone(120, 0, 0.06, { type: 'triangle', vol: 0.35, slide: 0.6 }); },
+  stab: (i) => { const m = chordNote(i); wood(m, 0.55); tone(hz(m + 12), 0.01, 0.55, { type: 'sine', vol: 0.26 }); tone(120, 0, 0.06, { type: 'triangle', vol: 0.35, slide: 0.6 }); },
   wish: () => [0, 2, 4, 5].forEach((k, i) => tone(hz(chordNote(k) + 12), i * 0.055, 0.5, { type: 'sine', vol: 0.24 })),
-  eat: () => { [0, 0.09, 0.18].forEach((t, i) => tone(190 - i * 22, t, 0.07, { type: 'triangle', vol: 0.42, slide: 0.6 })); },
+  eat: () => { [0, 0.09, 0.18].forEach((t, i) => tone(190 - i * 22, t, 0.07, { type: 'triangle', vol: 0.55, slide: 0.6 })); },
   full: () => [0, 1, 2, 4, 6].forEach((k, i) => { tone(hz(chordNote(k)), i * 0.075, 0.7, { type: 'triangle', vol: 0.24 }); }),
   gift: () => [79, 83, 86].forEach((m, i) => tone(hz(m), i * 0.07, 0.35, { type: 'sine', vol: 0.2 })), drop: () => tone(320, 0, 0.16, { type: 'sine', vol: 0.3, slide: 0.45 }), bye: () => tone(330, 0, 0.4, { type: 'sine', vol: 0.18, slide: 0.6 }),
-  boss: () => { tone(55, 0, 1.3, { type: 'sawtooth', vol: 0.24, slide: 0.8 }); [50, 57, 62].forEach((m, i) => tone(hz(m), 0.12 + i * 0.16, 0.9, { type: 'triangle', vol: 0.3 })); }, win: () => [0, 1, 2, 3, 4, 5, 6, 7].forEach((k, i) => tone(hz(chordNote(k)), i * 0.09, 1.1, { type: 'triangle', vol: 0.24 })), lose: () => [67, 63, 60, 55].forEach((m, i) => tone(hz(m), i * 0.2, 0.7, { type: 'triangle', vol: 0.22 })), big: () => { tone(70, 0, 0.6, { type: 'sine', vol: 0.6, slide: 0.5 }); },
+  boss: () => { tone(55, 0, 1.3, { type: 'sawtooth', vol: 0.24, slide: 0.8 }); [50, 57, 62].forEach((m, i) => tone(hz(m), 0.12 + i * 0.16, 0.9, { type: 'triangle', vol: 0.3 })); }, win: () => [0, 1, 2, 3, 4, 5, 6, 7].forEach((k, i) => tone(hz(chordNote(k)), i * 0.09, 1.1, { type: 'triangle', vol: 0.24 })), lose: () => [67, 63, 60, 55].forEach((m, i) => tone(hz(m), i * 0.2, 0.7, { type: 'triangle', vol: 0.22 })), big: () => { tone(70, 0, 0.6, { type: 'sine', vol: 0.42, slide: 0.5 }); },
 });

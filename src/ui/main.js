@@ -34,9 +34,12 @@ function look() {
     H.total(a); drawStrip(a); H.seats(s, a);
   }
   H.found(foundList(), a); H.goButton(!!a, G.lock != null && a?.seq.length > 1);
-  tips();
+  H.say(id == null ? null : s.pot.find((p) => p.id === id).k); tips();
 }
-const foundList = () => [...G.found.values()].sort((x, y) => y.total - x.total).slice(0, 3);
+// 今の画面を文字で返す（自動の確かめ用）
+window.describeUI = () => JSON.stringify({ 画面: G.mode, 演出中: G.busy, 手番: G.s?.turn, 串: G.s?.sticks, 軸: G.lock, 今の串: G.a && { 具: G.a.seq.map((h) => FOODS[h.k].name), 値: G.a.total, 客: G.a.guest && GUESTS[G.a.guest.id].name, 好み: G.a.wish.on }, 土産: G.s?.hand, 押せる物: [...document.querySelectorAll('[data-act]:not(:disabled)')].map((b) => b.dataset.act + (b.dataset.v ?? '')) });
+// 見つけた串の並び。客がいる間は席ごとに決まった場所、大物の時は大きい順（回している間に押す所が動かない）
+const foundList = () => (G.s.phase === 'guests' ? [0, 1, 2].map((i) => G.found.get(i) ?? null) : ((l) => [0, 1, 2].map((i) => l[i] ?? null))([...G.found.values()].sort((x, y) => y.total - x.total)));
 function drawStrip(a) {
   const e = em(), wide = innerWidth > 760, tall = innerHeight > 460; V.band((wide ? (tall ? 10 : 8.5) : 16) * e);
   if (!a) { V.setStrip([], {}); H.strip(null); return; }
@@ -47,7 +50,7 @@ function drawStrip(a) {
 function tips() {
   const s = G.s, a = G.a, n = rec.counts.shots ?? 0; let t = '', lead = false;
   if (G.held) t = '玉の中を押して入れる';
-  else if (!a) { t = n < 3 ? '具を1つ押す' : ''; lead = n < 3; }
+  else if (!a) { t = '具を1つ押す'; lead = n < 3; }
   else if (n < 4 && G.lock != null && a.seq.length < 2) { t = '回して、奥の具と重ねる'; lead = true; }
   H.tip(t, lead);
 }
