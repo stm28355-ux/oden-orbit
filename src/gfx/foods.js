@@ -54,6 +54,7 @@ export const FOOD = {
   },
 };
 FOOD.snow = () => [one((x, y, z) => (len(x, y, z) - 0.56 - 0.05 * noise(x * 3, y * 3, z * 3)) * 0.85, (x, y, z) => cmix(hex('#ffffff'), hex('#cfe2ff'), smooth(0.2, -0.6, y))), 0.7];
+FOOD.ice = () => [one((x, y, z) => Math.max(box(0, 0, 0, 0.46, 0.46, 0.46, 0.1)(x, y, z), (Math.abs(x) + Math.abs(y) + Math.abs(z)) * 0.577 - 0.62) + 0.02 * noise(x * 4, y * 4, z * 4), (x, y, z) => cmix(hex('#7fd0ff'), hex('#eafaff'), smooth(0.35, 0.8, noise(x * 4 + 3, y * 4, z * 4) + 0.25 * y))), 0.72];
 FOOD.karashi = () => [blend([ // 小皿に盛ったからし
   { d: (x, y, z) => smax(ellip(0, 0.2, 0, 0.72, 0.52, 0.72)(x, y, z), -ellip(0, 0.36, 0, 0.62, 0.42, 0.62)(x, y, z), 0.04) * 0.9 + (y > 0.08 ? (y - 0.08) * 0.9 : 0), c: (x, y, z) => hex(Math.abs(len(x, z) - 0.6) < 0.05 ? '#3f77c4' : '#ffffff'), k: 0.02 },
   { d: ellip(0, 0.05, 0, 0.42, 0.3, 0.42), c: (x, y, z) => cmix(hex('#ffe03a'), hex('#f5b400'), noise(x * 6, y * 6, z * 6)), k: 0.03, w: 2 }]), 0.8];

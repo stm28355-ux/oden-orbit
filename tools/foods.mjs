@@ -7,11 +7,11 @@ import { POTS, FOODS } from '../src/core/data.js';
 import { par, worker } from './par.mjs';
 const mean = (a) => Math.exp(a.reduce((x, y) => x + Math.log(Math.max(1, y)), 0) / a.length);
 if (!worker(({ night, M, look, gifts, add }) => {
-  const N = NIGHTS[night], keep = N.gifts, bag = POTS.plain.bag;
+  const N = NIGHTS[night], keep = N.gifts, pot = POTS[N.pot], bag = pot.bag;
   if (gifts) N.gifts = gifts;
-  POTS.plain.bag = add ? { ...bag, [add]: (bag[add] ?? 0) + 4 } : bag;
+  pot.bag = add ? { ...bag, [add]: (bag[add] ?? 0) + 4 } : bag;
   const R = []; for (let i = 0; i < M; i++) R.push(playNight(newNight(500 + i * 91, night), { look, seed: i }));
-  N.gifts = keep; POTS.plain.bag = bag;
+  N.gifts = keep; pot.bag = bag;
   const B = (r) => r.log.filter((x) => x.phase === 'boss');
   // その具が鍋にあった夜の、串に入った割合（掛け算としての効き目が使われたか）
   return { boss: mean(R.map((r) => B(r).reduce((q, x) => q + x.total, 0))), best: mean(R.map((r) => r.s.best)), served: R.reduce((a, r) => a + r.s.served.length, 0) / M };

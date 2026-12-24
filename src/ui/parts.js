@@ -18,9 +18,10 @@ export const GIFT_NAME = (g) => (g === '+dashi' ? 'だし' : g === '+stick' ? '�
 export const giftPic = (g) => (g === '+dashi' ? ICON.dashi : g === '+stick' ? ICON.stick : img(g, FOODS[g].name));
 // 足す・掛けるの書き方（串の下・演出・おしながきで同じ）
 export function opText(op) {
+  if (op.t === 'stop') return '止まる';
   const t = op.t === '+' ? `＋${num(op.v)}` : op.t === '*' ? (op.v < 1 ? '半分' : `×${op.v}`) : `↺${op.n}`;
   return op.times ? `${t} 3回` : t;
 }
-export const opClass = (op) => (op.t === '+' ? '' : op.t === '*' ? (op.v < 1 ? 'bad' : 'mul') : 'echo');
+export const opClass = (op) => (op.t === '+' ? '' : op.t === '*' ? (op.v < 1 ? 'bad' : 'mul') : op.t === 'stop' ? 'bad' : 'echo');
 export const xText = (x) => `×${Number.isInteger(x) ? num(x) : x.toFixed(1)}`;
 export { FOODS, GUESTS, POTS, NIGHTS, num };

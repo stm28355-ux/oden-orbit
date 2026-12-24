@@ -16,6 +16,7 @@ export const FEATS = [
   { id: 'dashi', name: '昆布の二枚重ね', hint: 'むすび昆布を1本に2つ', ok: (a) => n(a, 'konbu').length >= 2 },
   { id: 'kara', name: 'つんと来る', hint: 'からしを取って500以上', ok: (a) => n(a, 'karashi').length > 0 && a.total >= 500 },
   { id: 'yukimi', name: '雪見串', hint: '雪玉ごと刺して500以上', ok: (a) => n(a, 'snow').length > 0 && a.total >= 500 },
+  { id: 'iced', name: '氷どめ', hint: '氷で止めて3倍以上の好みに合わせる', ok: (a) => a.seq.at(-1).k === 'ice' && a.wish.x >= 3 },
   { id: 'alone', name: 'ひとつ勝負', hint: '具1つだけで客を満腹に', ok: (a) => a.seq.length === 1 && a.guest && a.total >= a.guest.hp },
   { id: 'k1', name: '千の味', hint: '1本で1,000', ok: (a) => a.total >= 1000 },
   { id: 'k10', name: '万の味', hint: '1本で10,000', ok: (a) => a.total >= 10000 },

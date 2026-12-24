@@ -6,6 +6,7 @@ import { NIGHTS } from '../src/core/nights.js';
 import { par, worker } from './par.mjs';
 const act = (a) => {
   const st = a.steps, has = (f) => st.some(f), n = (k) => st.filter((x) => x.k === k).length;
+  if (has((x) => x.k === 'ice')) return '氷で止める';
   if (has((x) => x.k === 'karashi')) return 'からしを取る';
   if (has((x) => x.op.t === 'echo' && x.op.n > 0)) return 'うずまきで折り返す';
   if (has((x) => x.k === 'chikuwa' && x.op.t === '*' && !x.op.copy)) return '穴を通す';

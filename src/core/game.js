@@ -62,6 +62,7 @@ export function reckon(seq, { dashi = 0, reverse = false, thrice = false } = {})
       case 'naruto': op = { t: 'echo', n: i }; break;
       case 'snow': op = times(0.5); break;
       case 'karashi': op = times(3); break;
+      case 'ice': op = { t: 'stop' }; break;
       default: op = plus(1);
     }
     if (op.t === 'echo') { // うずまき：手前の具を、奥から手前へもう一度
@@ -106,13 +107,15 @@ export function aim(s, u, markId) {
     if (d <= (FOODS[p.k].hit ?? HIT)) hits.push({ id: p.id, k: p.k, age: p.age, sip: p.sip, t, p, hole: p.k === 'chikuwa' && Math.abs(dot(p.ax, line.d)) >= HOLE });
   }
   hits.sort((a, b) => a.t - b.t);
+  const wall = hits.findIndex((h) => h.k === 'ice'); // 氷：串はそこで止まる
+  if (wall >= 0) hits.length = wall + 1;
   // たこ足：近くの具をつかんで、自分のすぐ奥に並べる（つかんだたこ足も、つかむ）
   const seen = new Set(hits.map((h) => h.id));
   const seq = [];
   const put = (h) => {
     seq.push(h);
     if (h.k !== 'tako') return;
-    const near = s.pot.filter((q) => !seen.has(q.id)).map((q) => [dist([q.x, q.y, q.z], [h.p.x, h.p.y, h.p.z]), q]).filter(([d]) => d <= TAKO.r).sort((a, b) => a[0] - b[0] || a[1].id - b[1].id).slice(0, TAKO.n);
+    const near = s.pot.filter((q) => !seen.has(q.id) && q.k !== 'ice').map((q) => [dist([q.x, q.y, q.z], [h.p.x, h.p.y, h.p.z]), q]).filter(([d]) => d <= TAKO.r).sort((a, b) => a[0] - b[0] || a[1].id - b[1].id).slice(0, TAKO.n);
     const got = [];
     for (const [, q] of near) if (seen.size < TAKO.max) { seen.add(q.id); got.push(q); }
     h.grab = got.length;
@@ -163,7 +166,8 @@ export function wishOf(w, { seq, u, line, r, V, g }) {
 export function newNight(seed = 1, night = 0, pot = null, level = 0) {
   const N = NIGHTS[night];
   pot ??= N.pot;
-  const s = { v: SAVE_VERSION, seed: seed >>> 0, seed0: seed >>> 0, night, level, potId: pot, nid: 1, turn: 0, bossTurn: 0, phase: 'guests', dashi: 0, pot: [], next: [], out: [], hand: [], seats: [null, null, null], queue: [], sticks: N.turns, served: [], score: 0, best: 0, bestSeq: [] };
+  const s = { v: SAVE_VERSION, seed: seed >>> 0, seed0: seed >>> 0, night, level, potId: pot, nid: 1, turn: 0, bossTurn: 0, phase: 'guests', dashi: 0, pot: [], next: [], out: [], hand: [], seats: [null, null, null], queue: [], sticks: N.turns, served: [], score: 0, best: 0, bestSeq: [], sky: N.sky };
+  if (N.skies) s.sky = shuffle(s, [...N.sky]).slice(0, N.skies); // 百鬼夜行：天気は毎晩ちがう
   const all = shuffle(s, Object.entries(POTS[pot].bag).flatMap(([k, n]) => Array(n).fill(k)));
   s.next = all.splice(0, 5);
   for (const k of all) s.pot.push(make(s, k, rndDir(s).map((x) => x * R_IN * Math.cbrt(roll(s)))));
@@ -250,7 +254,7 @@ export function shoot(s0, u, markId) {
     const k = PULL.k * (1 - 0.35 * d / PULL.r);
     p.x += (foot[0] - p.x) * k; p.y += (foot[1] - p.y) * k; p.z += (foot[2] - p.z) * k;
   }
-  const fast = N.sky.includes('hot') ? 2 : 1;
+  const fast = s.sky.includes('hot') ? 2 : 1;
   for (const p of s.pot) p.age += FOODS[p.k].junk ? 1 : fast;
   ev.melted = s.pot.filter((p) => p.age >= (FOODS[p.k].melt ?? 1e9)).map((p) => p.id);
   s.pot = s.pot.filter((p) => !ev.melted.includes(p.id));
@@ -306,12 +310,13 @@ export function shoot(s0, u, markId) {
   }
   return { s, ev };
 }
-// 天気：雪玉は上から1つずつ（多くて4つ）、からしは2手番に1つ
+// 天気：雪玉は上から1つずつ（多くて4つ）、氷は3つまで、からしは2手番に1つ
 function weather(s, ev) {
-  const N = NIGHTS[s.night];
   const drop = (k) => { const a = roll(s) * TAU, r = R_IN * 0.75 * Math.sqrt(roll(s)); const p = make(s, k, [Math.cos(a) * r, R_IN * (0.2 + 0.6 * roll(s)), Math.sin(a) * r]); s.pot.push(p); ev.entered.push(p.id); };
-  if (N.sky.includes('snow')) for (let i = 0; i < 1 && s.pot.filter((p) => p.k === 'snow').length < 4; i++) drop('snow');
-  if (N.sky.includes('karashi') && s.turn % 2 === 0) drop('karashi');
+  const n = (k) => s.pot.filter((p) => p.k === k).length;
+  if (s.sky.includes('snow') && n('snow') < 4) drop('snow');
+  if (s.sky.includes('ice') && n('ice') < 3) drop('ice');
+  if (s.sky.includes('karashi') && s.turn % 2 === 0) drop('karashi');
 }
 function refill(s) { if (s.next.length < 5 && s.out.length) { s.next.push(...shuffle(s, s.out)); s.out = []; } }
 function take(s, gift) {

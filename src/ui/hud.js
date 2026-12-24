@@ -26,7 +26,7 @@ export function seats(s, a) {
 }
 export function corner(s) {
   const N = NIGHTS[s.night], all = s.phase === 'guests' ? N.turns : N.bossTurns + (s.spare ?? 0);
-  put('sticks', $('.sticks', root), `<div>${N.name}${N.endless ? ` ${s.level + 1}` : ''}<span class="sky">${N.sky.filter((k) => k !== 'hot').map((k) => img(k, SKY_WORDS[k][0])).join('')}${N.sky.includes('hot') ? '強火' : ''}</span></div><div>串 <b>${s.sticks}</b></div><div class="bar">${Array.from({ length: all }, (_, i) => `<i class="${i < all - s.sticks ? 'gone' : ''}"></i>`).join('')}</div>${s.dashi ? `<div class="dashi">だし <b>×${dashiMul(s.dashi).toFixed(1)}</b></div>` : ''}<div class="next"><small>次に入る</small>${s.next.slice(0, 5).map((k) => img(k, FOODS[k].name)).join('')}</div>`);
+  put('sticks', $('.sticks', root), `<div>${N.name}${N.endless ? ` ${s.level + 1}` : ''}<span class="sky">${s.sky.filter((k) => k !== 'hot').map((k) => img(k, SKY_WORDS[k][0])).join('')}${s.sky.includes('hot') ? '強火' : ''}</span></div><div>串 <b>${s.sticks}</b></div><div class="bar">${Array.from({ length: all }, (_, i) => `<i class="${i < all - s.sticks ? 'gone' : ''}"></i>`).join('')}</div>${s.dashi ? `<div class="dashi">だし <b>×${dashiMul(s.dashi).toFixed(1)}</b></div>` : ''}<div class="next"><small>次に入る</small>${s.next.slice(0, 5).map((k) => img(k, FOODS[k].name)).join('')}</div>`);
 }
 // 手の土産
 export function hand(s, held, canUndo) {
@@ -40,7 +40,7 @@ export function found(list, a) {
 // 今の串：値と合計。xs は立体の見本の、横の位置
 export function strip(a, xs, gap) {
   const fs = Math.max(0.72, Math.min(1.12, gap / 62));
-  put('ops', $('.ops', root), !a ? '' : `${a.steps.map((q, i) => { const j = a.wishId === 'reverse' ? a.steps.length - 1 - i : i; return `<span class="op sh ${opClass(q.op)}" style="left:${xs[j].toFixed(1)}px;font-size:${fs.toFixed(2)}em">${opText(q.op)}</span>`; }).join('')}<span class="side sh" style="left:${xs[0] - gap / 2 - 26}px">手前</span><span class="side sh" style="left:${xs.at(-1) + gap / 2 + 22}px">奥</span>`);
+  put('ops', $('.ops', root), !a ? '' : `${a.steps.map((q, i) => { const j = a.wishId === 'reverse' ? a.steps.length - 1 - i : i; return `<span class="op sh ${opClass(q.op)}" style="left:${xs[j].toFixed(1)}px;font-size:max(11px, ${fs.toFixed(2)}em)${gap < 38 && i % 2 ? ';margin-bottom:-1.25em' : ''}">${opText(q.op)}</span>`; }).join('')}<span class="side sh" style="left:${xs[0] - gap / 2 - 26}px">手前</span><span class="side sh" style="left:${xs.at(-1) + gap / 2 + 22}px">奥</span>`);
 }
 export function total(a) {
   const el = $('.total', root); el.style.fontSize = ''; el.className = `total sh ${a ? (a.wish.x === 0 ? 'zero' : a.wish.x > 1 ? 'good' : '') : ''}`;
@@ -53,12 +53,12 @@ export function tip(text, lead) { const t = $('.tip', root); t.classList.toggle(
 export function bubble(s, a, g, pos) {
   const el = $('.bubble', root); if (!g || !pos) { el.hidden = true; return; } el.hidden = false;
   const w = a?.wishId ?? wishNow(s, g), on = a?.wish.on && a.wish.x !== 1; el.classList.toggle('on', !!on);
-  let t = `<span>${WISH_WORDS[w]}</span>`;
+  let t = `<span>${on ? WISH_SHORT[w] : WISH_WORDS[w]}</span>`;
   if (w === 'newlen') { const used = g.used ?? []; t = `<span class="many">${Array.from({ length: Math.max(8, a?.wish.n ?? 0, ...used) }, (_, i) => `<i class="${used.includes(i + 1) ? 'done' : a && a.wish.n === i + 1 ? 'hit' : ''}">${i + 1}</i>`).join('')}</span>`; }
   else if (w === 'rise') t = `<span>${g.last ? `前の ${num(g.last)} より大きい串だけ` : '前の串より、大きい串だけ食べる'}</span>`;
   else if (w === 'nine') { const left = g.tails ?? a?.wish.left ?? ['long', 'round', 'fish', 'hot', 'three', 'above', 'mixed', 'fresh', 'span']; t = `<span class="many">${left.map((k) => `<i class="${a?.wish.got?.includes(k) ? 'hit' : ''}" title="${WISH_SHORT[k]}">${WISH_ICON[k]}</i>`).join('')}</span>${left.length ? '' : '<span>尾は全部おなかいっぱい</span>'}`; }
   put('bubble', el, `${WISH_ICON[w]}${t}${on ? `<b>${xText(a.wish.x)}</b>` : ''}`);
-  const W = el.offsetWidth, side = innerWidth > 760; el.style.left = `${Math.round(side ? Math.min(innerWidth - W - 170, pos.side + 14) : Math.min(innerWidth - W - 6, Math.max(6, pos.x - W / 2)))}px`; el.style.top = `${Math.round(side ? Math.max(10, pos.y - el.offsetHeight * 0.7) : pos.y + 26)}px`;
+  const W = el.offsetWidth, side = innerWidth > 760; el.style.left = `${Math.round(side ? Math.min(innerWidth - W - 170, pos.side + 14) : Math.min(innerWidth - W - 6, Math.max(6, pos.x - W / 2)))}px`; el.style.top = `${Math.round(side ? Math.max(10, pos.y - el.offsetHeight * 0.7) : pos.ball - el.offsetHeight * 0.8)}px`;
 }
 export function pop(text, cls, { x, y }) { const d = document.createElement('div'); d.className = `pop sh ${cls}`; d.textContent = text; d.style.left = `${x}px`; d.style.top = `${y}px`; $('.pops', root)?.append(d); setTimeout(() => d.remove(), 800); }
 export function toast(html) { const d = document.createElement('div'); d.innerHTML = html; $('.toast', root)?.append(d); setTimeout(() => d.remove(), 2650); }

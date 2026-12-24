@@ -40,7 +40,7 @@ export function buildStall(S) {
   // 皿・湯のみ・徳利をカウンターに
   const dish = new T.LatheGeometry(V([[0, 0], [0.55, 0], [0.8, 0.12], [0.86, 0.2], [0.76, 0.17], [0.5, 0.06], [0, 0.05]]), 32), cup = new T.LatheGeometry(V([[0, 0], [0.3, 0], [0.36, 0.7], [0.3, 0.7], [0.26, 0.1], [0, 0.1]]), 24), bottle = new T.LatheGeometry(V([[0, 0], [0.34, 0], [0.42, 0.4], [0.36, 0.85], [0.15, 1.15], [0.22, 1.4], [0.16, 1.38], [0, 1.0]]), 24);
   const wm = std('#ffffff', { roughness: 0.3 }), gm = std('#6fae9a', { roughness: 0.35 }), bm = std('#e9dcc4', { roughness: 0.4 });
-  for (let i = 0; i < 21; i++) { const a = i / 21 * 6.283 + rnd() * 0.12, r = 9.9 + rnd() * 1.2; const m = new T.Mesh([dish, cup, bottle][i % 3], [wm, gm, bm][i % 3]); m.position.set(Math.sin(a) * r, -5.34, Math.cos(a) * r); G.add(m); }
+  const props = []; for (let i = 0; i < 21; i++) { const a = i / 21 * 6.283 + rnd() * 0.12, r = 9.9 + rnd() * 1.2; const m = new T.Mesh([dish, cup, bottle][i % 3], [wm, gm, bm][i % 3]); m.position.set(Math.sin(a) * r, -5.34, Math.cos(a) * r); G.add(m); props.push([m, a]); }
   // 火鉢と炭火
   const hearth = new T.Mesh(new T.LatheGeometry(V([[0, FLOOR], [2.6, FLOOR], [3.5, FLOOR + 1.1], [3.7, FLOOR + 1.9], [3.3, FLOOR + 1.95], [3.0, FLOOR + 1.3], [0, FLOOR + 1.2]]), 64), std('#4a3a55', { roughness: 0.4, metalness: 0.3 })); G.add(hearth);
   const coal = std('#5a2418', { emissive: '#ff6a1a', emissiveIntensity: 1.6 }); for (let i = 0; i < 26; i++) { const a = rnd() * 6.28, r = Math.sqrt(rnd()) * 2.7; const m = new T.Mesh(new T.IcosahedronGeometry(0.3 + rnd() * 0.28, 0), coal); m.position.set(Math.cos(a) * r, FLOOR + 1.45 + rnd() * 0.2, Math.sin(a) * r); m.rotation.set(rnd() * 6, rnd() * 6, 0); G.add(m); }
@@ -65,7 +65,7 @@ export function buildStall(S) {
   const puffs = []; for (let i = 0; i < 12; i++) { const s = new T.Sprite(new T.SpriteMaterial({ map: dot, color: '#fff0dc', transparent: true, opacity: 0, depthWrite: false })); s.userData.k = i / 12; s.renderOrder = 7; G.add(s); puffs.push(s); }
   tick.push((t) => { for (const s of puffs) { const k = (s.userData.k + t * 0.045) % 1, a = s.userData.k * 40; s.position.set(Math.sin(a + t * 0.2) * (1.5 + k * 2), 4.4 + k * 6, Math.cos(a + t * 0.2) * (1.5 + k * 2)); s.scale.setScalar(2.4 + k * 5); s.material.opacity = 0.13 * Math.sin(Math.PI * k); } });
   // 目の手前に来る柱と灯りは、玉を隠すので消す
-  const near = (x, z) => { const l = Math.hypot(x, z) || 1; for (const [, i, g, a] of lamps) g.visible = (Math.sin(a) * x + Math.cos(a) * z) / l < 0.22; lamps.forEach(([, i, g]) => { strings[i].visible = g.visible && lamps[(i + 1) % N][2].visible; }); };
+  const near = (x, z, y) => { const l = Math.hypot(x, z) || 1; for (const [m, a] of props) m.visible = y > 2 || (Math.sin(a) * x + Math.cos(a) * z) / l < 0.3; for (const [, i, g, a] of lamps) g.visible = (Math.sin(a) * x + Math.cos(a) * z) / l < 0.22; lamps.forEach(([, i, g]) => { strings[i].visible = g.visible && lamps[(i + 1) % N][2].visible; }); };
   return { G, dot, near, size: (h) => { sm.uniforms.s.value = h / 800; }, tick: (t) => { for (const f of tick) f(t); } };
 }
 // だしの玉。光は曲げない（見えている重なりと、刺さる物をずらさない）

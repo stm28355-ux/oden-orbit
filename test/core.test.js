@@ -89,3 +89,10 @@ test('重なる向きの計算：a が手前、b が奥で、両方が刺さる'
   for (const a of s.pot) for (const b of s.pot) { if (a === b) continue; const u = alignDir(a, b); if (!u) continue; n++; const q = aim(s, u, a.id).seq.map((x) => x.id); assert.ok(q.indexOf(a.id) >= 0 && q.indexOf(a.id) < q.indexOf(b.id)); assert.ok(azel(u).el <= EL.max + 1e-9); }
   assert.ok(n > 100);
 });
+test('氷：串はそこで止まり、奥の具は刺さらない。たこ足は氷をつかまない', () => {
+  const s = newNight(1, 0); const mk = (id, k, z) => ({ id, k, x: 0, y: 0, z, ax: [0, 0, 1], age: 0 }); s.pot = [mk(1, 'tsumire', 3), mk(2, 'ice', 1), mk(3, 'egg', -1), mk(4, 'tako', -3)];
+  assert.deepEqual(aim(s, dirOf(0, 0), 1).seq.map((q) => q.k), ['tsumire', 'ice']);
+  assert.equal(aim(s, dirOf(0, 0), 1).base, 10);
+  assert.ok(!aim(s, dirOf(Math.PI, 0), 1).seq.some((q) => q.id === 1), '逆から打つと、氷の手前まで');
+  assert.equal(aim(s, dirOf(0, 0), 1).wish.n ?? 1, 1, '氷は長さに数えない');
+});

@@ -76,7 +76,7 @@ async function fire() {
   const a = aim(s, u, id); G.busy = true; V.u = u; G.vel = [0, 0]; turning++;
   note('盤', `打つ:${id}:${u.map((x) => x.toFixed(4)).join('/')}:${a.seq.length}:${a.total}:${a.guest?.id ?? ''}`);
   G.lock = G.hover = G.held = null; V.hold(null); G.found.clear(); G.undo = []; G.a = null; document.body.classList.add('firing'); V.setStrip([], {}); play('swing');
-  const rev = a.wishId === 'reverse', tone = (x) => (x.t === '+' ? '#fff3d6' : x.v < 1 ? '#a9c8ff' : '#ffd45e');
+  const rev = a.wishId === 'reverse', tone = (x) => (x.t === '+' ? '#fff3d6' : x.t === 'stop' || x.v < 1 ? '#a9c8ff' : '#ffd45e');
   await V.fire(a, ev, {
     note: (i, step, pos) => { const q = rev ? a.steps[a.steps.length - 1 - i] : step; play('stab', i); H.pop(q.op.t === 'echo' ? 'もう一度！' : opText(q.op), opClass(q.op), pos); if (!rev) V.number(num(q.v), { y: 0.66, size: 1 + Math.min(0.7, i * 0.08), color: tone(q.op) }); if (q.op.t !== '+' && !calm) V.shake = Math.max(V.shake, 0.1); },
     sum: async () => {
@@ -111,7 +111,7 @@ function setNight(s, { instant = false } = {}) {
 }
 function begin(night, pot = null, seed = (Math.random() * 4294967296) >>> 0) {
   const level = NIGHTS[night].endless ? rec.deep : 0, s = newNight(seed, night, pot, level); G.feats = []; G.newBest = false; note('盤', `始める:${NIGHTS[night].id}:${seed}:${s.potId}:${level}`); store.save(s); setNight(s); play('plate');
-  if (NIGHTS[night].sky.length) H.toast(NIGHTS[night].sky.map((k) => `${k === 'hot' ? '' : img(k)}<span><b>${SKY_WORDS[k][0]}</b> ${SKY_WORDS[k][1]}</span>`).join('</div><div>'));
+  if (s.sky.length) H.toast(s.sky.map((k) => `${k === 'hot' ? '' : img(k)}<span><b>${SKY_WORDS[k][0]}</b> ${SKY_WORDS[k][1]}</span>`).join('</div><div>'));
 }
 const played = (i) => rec.nights[NIGHTS[i].id] ?? { play: 0, win: 0, best: 0 };
 export const isOpen = (i) => i === 0 || played(i - 1).win > 0 || (played(i - 1).play >= 3 && i < NIGHTS.length - 1);
@@ -137,14 +137,15 @@ async function enter() {
   const s = store.load(); if (s && s.phase !== 'end') { setNight(s); note('盤', `続き:${NIGHTS[s.night].id}:${s.seed0}:${s.potId}`); } else if (!rec.nights.n1) begin(0); else lobby();
 }
 function lobby(sel = null) {
-  closeAll(); G.busy = false; G.s = null; face('lobby'); H.clearHud(); V.free = null; V.dist = 26; V.num.visible = false; V.clearPot(); V.sync({ pot: [] }); V.setStrip([], {}); setMood(0);
+  closeAll(); G.busy = false; G.s = null; face('lobby'); H.clearHud(); V.free = null; V.dist = 26; V.num.visible = false; V.clearPot(); [0, 1, 2].forEach((i) => V.setGuest(i, null)); V.setStrip([], {}); setMood(0);
   if (sel == null) { sel = 0; for (let i = 0; i < NIGHTS.length; i++) if (isOpen(i) && !played(i).win) { sel = i; break; } else if (isOpen(i)) sel = i; } G.sel = sel; G.pot = NIGHTS[sel].pot; drawLobby();
 }
 function drawLobby() {
+  V.clearPot(); V.sync(newNight(7, G.sel, G.pot)); // 選んだ鍋の具を、玉に浮かべる
   const N = NIGHTS[G.sel], big = N.endless ? null : N.big, cur = store.load(), pots = Object.entries(POTS);
   hud.innerHTML = `<div class="lobby"><button class="dish back" data-act="title" aria-label="始めの画面へ">${ICON.back}</button><div class="book"><button class="dish" data-act="book" aria-label="おしながき">${ICON.book}</button><button class="dish" data-act="settings" aria-label="設定">${ICON.gear}</button></div>
   <div class="row nights">${NIGHTS.map((n, i) => { const o = isOpen(i), p = played(i); return `<button class="night sh ${o ? '' : 'lock'} ${i === G.sel ? 'sel' : ''}" data-act="night" data-v="${i}"><span class="dish">${n.endless ? `<span class="four">${n.big.map((k) => img(k)).join('')}</span>` : img(n.big)}${p.win ? '<i class="stamp">満</i>' : ''}</span>${n.name}<small>${n.endless && rec.deep ? `${rec.deep}つめまで` : p.best ? `最高 ${num(p.best)}` : ''}</small></button>`; }).join('')}</div>
-  <p class="about sh">${isOpen(G.sel) ? `最後に来る大物は <b>${big ? GUESTS[big].name : '毎晩ちがう'}</b><br>${N.sky.length ? N.sky.map((k) => `<b>${SKY_WORDS[k][0]}</b> ${SKY_WORDS[k][1]}`).join('<br>') : `大物が来るまでに、串は ${N.turns}本`}` : `${NIGHTS[G.sel - 1].name}の大物を満腹にすると開く${G.sel < NIGHTS.length - 1 ? '<br>3回遊んでも開く' : ''}`}</p>
+  <p class="about sh">${isOpen(G.sel) ? `最後に来る大物は <b>${big ? GUESTS[big].name : '毎晩ちがう'}</b><br>${N.skies ? '天気も毎晩ちがう。勝つたびに、客も大物も大食いになる' : N.sky.length ? N.sky.map((k) => `<b>${SKY_WORDS[k][0]}</b> ${SKY_WORDS[k][1]}`).join('<br>') : `大物が来るまでに、串は ${N.turns}本`}` : `${NIGHTS[G.sel - 1].name}の大物を満腹にすると開く${G.sel < NIGHTS.length - 1 ? '<br>3回遊んでも開く' : ''}`}</p>
   <div class="row pots">${pots.map(([k, p]) => `<button class="pot ${G.pot === k ? 'sel' : ''}" data-act="pot" data-v="${k}"><div>${Object.keys(p.bag).map((f) => img(f, FOODS[f].name)).join('')}</div>${p.name}</button>`).join('')}</div>
   <button class="dish enter" data-act="begin" ${isOpen(G.sel) ? '' : 'disabled'}><span>始める</span></button>${cur ? `<button class="resume" data-act="resume">${NIGHTS[cur.night].name}の続きから</button>` : ''}</div>`;
   hud.onclick = (e) => { const b = e.target.closest('[data-act]'); if (!b) return; const { act: k, v } = b.dataset; wake(); startSong(); if (k === 'night') { G.sel = +v; G.pot = NIGHTS[+v].pot; play('plate'); drawLobby(); } else if (k === 'pot') { G.pot = v; play('plate'); drawLobby(); } else if (k === 'begin') begin(G.sel, G.pot); else if (k === 'resume') setNight(store.load()); else if (k === 'title') title(); else act(k); };
@@ -225,6 +226,6 @@ async function boot() {
   await Promise.all(all.map(([k, x]) => load(k, x).then(() => p.style.setProperty('--p', `${(++n / all.length * 100).toFixed(0)}%`))));
   Object.assign(PIC, await thumbs([...Object.keys(FOODS).map((k) => ['food', k, { soak: k === 'daikon' ? 0.3 : 0 }]), ...[0, 3, 5, 8].map((i) => ['food', 'daikon', { soak: i / 8, key: `daikon${i}` }]), ['food', 'egg', { soak: 0.85, key: 'egg6' }], ...Object.keys(GUESTS).map((k) => ['yokai', k])], 160));
   title(); await import('./scenes.js').then((m) => m.setup({ G, V, setNight, title, lobby, look, act, turnTo, endNight, rec, begin, drawLobby }));
-  const T = TEST && SCENES[SCENE]; if (T) await T.setup(); window.__go = async (k) => { V.speed = 1; await SCENES[k].setup(); }; window.__scenes = Object.entries(SCENES).map(([name, v]) => ({ name, note: v.note })); loop(tick); $('#veil').classList.add('off'); requestAnimationFrame(() => requestAnimationFrame(() => { window.__ready = true; }));
+  const T = TEST && SCENES[SCENE]; if (T) await T.setup(); window.__go = async (k) => { V.speed = 1; await SCENES[k].setup(); }; window.__scenes = Object.entries(SCENES).map(([name, v]) => ({ name, note: v.note })); loop(tick); $('#veil').classList.add('off'); setTimeout(() => { V.frame(0); window.__ready = true; }, 60);
 }
 boot();

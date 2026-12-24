@@ -33,12 +33,12 @@ export class View {
     this.ghost = null; this.low = false; this.resize();
   }
   resize() {
-    const w = innerWidth, h = innerHeight; this.w = w; this.h = h;
-    this.R.setPixelRatio(Math.min(this.low ? 1 : 2, devicePixelRatio || 1)); this.R.setSize(w, h, false);
+    const w = innerWidth, h = innerHeight; this.w = w; this.h = h; this.ratio = Math.min(this.low ? 0.75 : 2, devicePixelRatio || 1);
+    this.R.setPixelRatio(this.ratio); this.R.setSize(w, h, false);
     const asp = w / h, need = 0.262; // だしの玉が横幅にも収まる広さ
     this.cam.aspect = asp; this.cam.fov = Math.max(44, 2 * Math.atan(need / asp) * 180 / Math.PI); this.cam.updateProjectionMatrix();
     this.tan = Math.tan(this.cam.fov * Math.PI / 360);
-    this.cam2.right = w; this.cam2.top = h; this.cam2.updateProjectionMatrix(); this.stall.size(h * Math.min(this.low ? 1 : 2, devicePixelRatio || 1));
+    this.cam2.right = w; this.cam2.top = h; this.cam2.updateProjectionMatrix(); this.stall.size(h * this.ratio);
   }
   setLow(v) { if (this.low === v) return; this.low = v; this.R.shadowMap.enabled = !v; this.key.castShadow = !v; this.S.traverse((o) => { if (o.material?.needsUpdate !== undefined) o.material.needsUpdate = true; }); this.resize(); }
   // ---- 動き（世界の時間で進める） ----
@@ -55,19 +55,19 @@ export class View {
         const m = this.food(p.k); m.castShadow = m.receiveShadow = !this.low; const o = new T.Mesh(m.geometry, outline()); o.visible = false; m.add(o);
         it = { m, o, k: p.k, pos: new V3(p.x, p.y, p.z), sc: instant ? 1 : 0, phase: p.id * 1.7, r: got('food', p.k).geo.boundingSphere.radius };
         m.position.copy(it.pos);
-        if (!instant) { const up = p.k === 'snow' || p.k === 'karashi'; m.position.multiplyScalar(up ? 1 : 1.18); if (up) m.position.y += 6; }
+        if (!instant) { const up = ['snow', 'karashi', 'ice'].includes(p.k); m.position.multiplyScalar(up ? 1 : 1.18); if (up) m.position.y += 6; }
         if (p.k === 'chikuwa') m.quaternion.setFromUnitVectors(new V3(0, 1, 0), new V3(...p.ax)); else if (p.k === 'karashi') m.rotation.set(0.35, 0, 0); else m.rotation.set(Math.sin(p.id * 2.1) * 0.9 + 0.35, p.id * 1.3, Math.cos(p.id * 1.7) * 0.6);
         this.pot.add(m); this.items.set(p.id, it);
       }
       it.pos.set(p.x, p.y, p.z); it.p = p; if (instant) m0(it);
       const soak = p.k === 'daikon' ? clamp(p.age / (SOAK.length - 1)) : p.k === 'egg' ? (p.age >= 6 ? 0.85 : p.age * 0.06) : p.k === 'ganmo' ? clamp(Math.log10(1 + (p.sip ?? 0)) / 4) * 0.7 : 0;
-      it.soak = soak; it.big = p.k === 'potato' ? Math.max(0.62, 1.08 - 0.075 * p.age) : p.k === 'ganmo' ? 1 + clamp(Math.log10(1 + (p.sip ?? 0)) / 4) * 0.28 : (p.k === 'snow' || p.k === 'karashi') ? 1.05 - 0.14 * p.age : 1;
+      it.soak = soak; it.big = p.k === 'potato' ? Math.max(0.62, 1.08 - 0.075 * p.age) : p.k === 'ganmo' ? 1 + clamp(Math.log10(1 + (p.sip ?? 0)) / 4) * 0.28 : p.k === 'ice' ? 1.02 - 0.07 * p.age : (p.k === 'snow' || p.k === 'karashi') ? 1.05 - 0.14 * p.age : 1;
     });
     function m0(it) { it.m.position.copy(it.pos); }
     for (const [id, it] of this.items) if (!live.has(id)) { this.items.delete(id); if (instant) this.drop(it); else { it.gone = 1; this.leaving.push(it); } }
   }
   drop(it) { it.m.parent?.remove(it.m); it.m.material.dispose(); it.o?.material.dispose(); }
-  clearPot() { for (const it of [...this.items.values(), ...this.leaving]) this.drop(it); this.items.clear(); this.leaving = []; }
+  clearPot() { for (const it of [...this.items.values(), ...this.leaving]) it.guest ? this.S.remove(it.guest.G) : this.drop(it); this.items.clear(); this.leaving = []; }
   // 刺さる具の印。aim は心臓部の aim() の結果
   mark(aim, markId, locked) {
     const on = new Map(aim?.seq.map((h, i) => [h.id, h]) ?? []);
@@ -92,7 +92,7 @@ export class View {
     const c = this.cam, d = this.dist;
     if (this.free) { c.position.copy(this.free.pos); c.up.set(0, 1, 0); c.lookAt(this.free.at); } else { c.position.set(this.u[0] * d, this.u[1] * d, this.u[2] * d); c.lookAt(this.look); }
     if (this.shake > 0) { c.position.x += Math.sin(this.time * 71) * this.shake; c.position.y += Math.sin(this.time * 87) * this.shake; }
-    c.updateMatrixWorld(); this.stall.near(c.position.x, c.position.z);
+    c.updateMatrixWorld(); this.stall.near(c.position.x, c.position.z, c.position.y);
     const r = new V3(1, 0, 0).applyQuaternion(c.quaternion), up = new V3(0, 1, 0).applyQuaternion(c.quaternion), b = new V3(0, 0, 1).applyQuaternion(c.quaternion);
     this.key.position.set(0, 0, 0).addScaledVector(r, -5).addScaledVector(up, 10).addScaledVector(b, 9);
   }
@@ -181,13 +181,13 @@ export class View {
   pose(g, dt) { // 客は玉の上からのぞく高さに浮く。目の近くに来たら隠れる。大物は1人なので、いつも玉の向こうへ回ってくる
     const c = this.cam.position; if (g.big && !this.free && !g.bye) { const want = Math.atan2(-c.x, -c.z); if (g.sc < 0.05) g.az = want; const df = ((want - g.az + Math.PI * 3) % (Math.PI * 2)) - Math.PI; g.az += df * (1 - Math.exp(-dt * 5)); }
     const L = Math.hypot(c.x, c.z) || 1, dir = [Math.sin(g.az), Math.cos(g.az)], front = (dir[0] * c.x + dir[1] * c.z) / L, { el } = azel([c.x / c.length(), c.y / c.length(), c.z / c.length()]);
-    const rad = g.big ? 17 : RING, D = c.length(), H = g.hgt * g.base, k = this.tan * (g.big ? 0.72 : 0.7), ce = Math.cos(el), se = Math.sin(el), back = -front * rad; let y = (k * (D + back * ce) - back * se) / (ce + k * se) - g.eye; if (this.free) y = lerp(g.y ?? y, -1.5 - H * 0.28, 1 - Math.exp(-dt * 6)); y = clamp(y, -9, 30); g.y = this.free ? y : lerp(g.y ?? y, y, 1 - Math.exp(-dt * 9));
+    const rad = g.big ? 14.2 : RING, D = c.length(), H = g.hgt * g.base, k = this.tan * (g.big ? 0.72 : 0.7), ce = Math.cos(el), se = Math.sin(el), back = -front * rad; let y = (k * (D + back * ce) - back * se) / (ce + k * se) - g.eye; if (this.free) y = lerp(g.y ?? y, -1.5 - H * 0.28, 1 - Math.exp(-dt * 6)); y = clamp(y, -9, 30); g.y = this.free ? y : lerp(g.y ?? y, y, 1 - Math.exp(-dt * 9));
     const vis = this.free ? 1 : clamp((0.18 - front) / 0.14); g.vis = vis; const t = this.time + g.seat * 2.1; g.hop = Math.max(0, g.hop - dt * 0.9); g.eat = Math.max(0, g.eat - dt * 2.4); const hop = Math.abs(Math.sin(g.hop * Math.PI * 3)) * 1.6 * g.hop, sq = 1 + 0.16 * Math.sin(g.eat * Math.PI * 4) * g.eat;
     g.G.position.set(dir[0] * rad, g.y + Math.sin(t * 1.4) * 0.22 + hop, dir[1] * rad); const s = Math.max(0.001, g.base * vis * ez.back(clamp(g.sc))); g.G.scale.set(s * (2 - sq), s * sq, s * (2 - sq));
     const face = Math.atan2(c.x - g.G.position.x, c.z - g.G.position.z), home = g.az + Math.PI; let df = ((face - home + Math.PI * 3) % (Math.PI * 2)) - Math.PI; g.G.rotation.set(0, home + clamp(df, -1.1, 1.1) * (this.free ? 0.35 : 0.85) + Math.sin(t * 0.8) * 0.05, Math.sin(t * 1.1) * 0.03); if (!this.free) g.G.rotation.x = -clamp(el, -0.3, 0.95) * 0.75; // 見下ろされたら、顔を上げる
     g.G.rotation.order = 'YXZ'; g.G.visible = s > 0.01;
   }
-  headOf(i) { const g = this.guests[i]; if (!g || g.vis < 0.5) return null; const p = g.G.position.clone().add(new V3(0, g.eye, 0)), a = this.project(p), b = this.project(p.add(new V3(1, 0, 0).applyQuaternion(this.cam.quaternion).multiplyScalar(g.wide))); return { x: a.x, y: a.y, side: b.x }; }
+  headOf(i) { const g = this.guests[i]; if (!g || g.vis < 0.5) return null; const p = g.G.position.clone().add(new V3(0, g.eye, 0)), a = this.project(p), b = this.project(p.add(new V3(1, 0, 0).applyQuaternion(this.cam.quaternion).multiplyScalar(g.wide))); return { x: a.x, y: a.y, side: b.x, ball: this.h / 2 * (1 - R_POT / (this.tan * Math.sqrt(this.dist ** 2 - R_POT ** 2))) }; }
 }
 // 顔や具の小さな写真（小皿・用語集に使う）
 export async function thumbs(list, size = 144) {

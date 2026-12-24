@@ -5,7 +5,7 @@ export const GAP = 1.5;        // 具どうしの間（これより近いと押�
 export const EYE = 21;         // 玉の真ん中から目までの遠さ
 export const HIT = 0.62;       // 串がかする幅
 export const PULL = { r: 2.7, k: 0.46 }; // 串の跡へ寄る広さと強さ
-export const EL = { min: -0.42, max: 0.95 }; // 見上げ・見下ろしの限り（ラジアン）
+export const EL = { min: -0.22, max: 1.05 }; // 見上げ・見下ろしの限り（ラジアン）
 
 // team：soak しみ／hole 穴／dango だんご／grab たこ／dashi だし／mix まぜる
 export const FOODS = {
@@ -24,12 +24,13 @@ export const FOODS = {
   // 天気で入ってくる物（少しすると溶ける。種類にも長さにも数えない）
   snow:     { name: '雪玉', junk: 1, melt: 4 },
   karashi:  { name: 'からし', junk: 1, melt: 3 },
+  ice:      { name: '氷', junk: 1, melt: 6, hit: 0.7 }, // 串がここで止まる
 };
 // だいこんの味（しみた手番ごと）。色も同じ段で濃くなる
 export const SOAK = [3, 5, 8, 12, 18, 26, 36, 48, 64];
 export const EGG_SOAK = 6;     // この手番で味たまごになる（×2 → ×3）
 export const HOLE = Math.cos(0.47); // ちくわの穴を通る向き（約27度まで）
-export const TAKO = { r: 1.7, n: 2, max: 16 };
+export const TAKO = { r: 1.7, n: 2, max: 10 }; // 串が10になったら、もうつかまない（ないと、たこ足だけで足りる）
 export const DASHI = 0.13;
 export const SIP = { r: 1.7, k: 0.12 };
 export const POTS = {

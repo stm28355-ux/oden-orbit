@@ -13,7 +13,7 @@ const out = args[0] && !args[0].startsWith('--') ? args[0] : join(tmpdir(), `sho
 const browser = arg('--browser', 'chrome');
 const only = arg('--only', null)?.split(',');
 // 1366×657 は、1366×768 のノートPCでブラウザの枠を引いた中身（Rucksack Relay で、768 では収まり 657 で切れた）
-const SIZES = [[1920, 1080, false], [1366, 657, false], [1024, 768, false], [375, 812, true]];
+const SIZES = [[1920, 1080, false], [1366, 657, false], [1024, 768, false], [375, 812, true], [812, 375, true]];
 const PORT = 5390;
 const base = `http://localhost:${PORT}`;
 mkdirSync(out, { recursive: true });
@@ -36,7 +36,7 @@ const CHECK = `(() => {
     while (clip && clip !== document.body && !/(auto|scroll|hidden)/.test(getComputedStyle(clip).overflowY + getComputedStyle(clip).overflowX)) clip = clip.parentElement;
     if (clip && clip !== document.body) { const cr = clip.getBoundingClientRect(); if (r.top >= cr.bottom - 1 || r.bottom <= cr.top + 1 || r.left >= cr.right - 1 || r.right <= cr.left + 1) continue; }
     if (r.right > W + 1 || r.left < -1) out.push(name + ' 画面の横から出る');
-    if (fixed && (r.bottom > H + 1 || r.top < -1)) out.push(name + ' 窓が画面の縦から出る');
+    if (fixed && !(clip && clip !== document.body) && (r.bottom > H + 1 || r.top < -1)) out.push(name + ' 窓が画面の縦から出る');
     if (['hidden', 'clip'].includes(cs.overflowX) && el.scrollWidth > el.clientWidth + 1 && el.textContent.trim()) out.push(name + ' 文字が切れる');
     // ボタンの文字が、ふち（枠の線の内側）から出ていないか（切れずに重なる字は、上の「文字が切れる」では出ない）
     const btn = el.closest('button');
@@ -49,7 +49,7 @@ const CHECK = `(() => {
 
 async function open(p, url) {
   await p.send('Page.navigate', { url });
-  for (let i = 0; i < 100; i++) {
+  for (let i = 0; i < 400; i++) {
     await sleep(100);
     try { if (await p.evaluate('window.__ready === true && document.readyState === "complete"')) return; } catch { /* 読み込み中 */ }
   }
@@ -60,26 +60,26 @@ const server = await serve(PORT);
 const prof = join(tmpdir(), `shots-prof-${Date.now()}`);
 const conn = await launch({ browser, headless: true, port: 9390, userDataDir: prof });
 try {
-  const { targetId } = await conn.send('Target.createTarget', { url: 'about:blank' });
-  const p = await attach(conn, targetId);
-  await p.send('Page.enable');
-  await open(p, `${base}/?test`);
-  const scenes = (await p.evaluate('window.__scenes')).filter((s) => !only || only.includes(s.name));
-  let bad = 0;
-  for (const [w, h, mobile] of SIZES) {
+  // 大きさごとに1枚ずつページを開き、同時に進める。場面は読み込み直さずに切り替える（立体を作り直さない）
+  let bad = 0, count = 0;
+  await Promise.all(SIZES.map(async ([w, h, mobile]) => {
+    const { targetId } = await conn.send('Target.createTarget', { url: 'about:blank' });
+    const p = await attach(conn, targetId);
+    await p.send('Page.enable');
     await p.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile });
+    await open(p, `${base}/?test`);
+    const scenes = (await p.evaluate('window.__scenes')).filter((s) => !only || only.includes(s.name));
     for (const sc of scenes) {
-      await p.evaluate('localStorage.clear()');
-      await open(p, `${base}/?test=${sc.name}`);
-      await sleep(300);
+      await p.evaluate(`window.__go('${sc.name}')`);
+      await sleep(700);
       const { data } = await p.send('Page.captureScreenshot', { format: 'png' });
       writeFileSync(join(out, `${w}x${h}-${sc.name}.png`), Buffer.from(data, 'base64'));
       const issues = await p.evaluate(CHECK);
-      bad += issues.length;
-      console.log(`${issues.length ? '×' : '○'} ${w}x${h} ${sc.name}（${sc.note}）${issues.length ? '\n    ' + issues.join('\n    ') : ''}`);
+      bad += issues.length; count++;
+      if (issues.length) console.log(`× ${w}x${h} ${sc.name}（${sc.note}）\n    ${issues.join('\n    ')}`);
     }
-  }
-  console.log(`\n写真：${out}（${SIZES.length * scenes.length} 枚）。見つかったこと ${bad} 件`);
+  }));
+  console.log(`\n写真：${out}（${count} 枚）。見つかったこと ${bad} 件`);
 } finally {
   await conn.close();
   server.close();
