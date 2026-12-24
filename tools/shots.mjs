@@ -56,6 +56,8 @@ async function open(p, url) {
   throw new Error(`開けない：${url}`);
 }
 
+const DLG = `(() => { const d = document.querySelector('[role=dialog]'); return d ? [d.getAttribute('aria-label') ?? '', Math.round(d.getBoundingClientRect().width), Math.round(d.getBoundingClientRect().height)] : null; })()`; // 開いている窓の名前と大きさ
+const dlg = new Map(); // 大きさ｜窓 → 場面ごとの幅と高さ。同じ窓が中身（タブ）で大きさを変えていないかを見る（手順27）
 const server = await serve(PORT);
 const prof = join(tmpdir(), `shots-prof-${Date.now()}`);
 const conn = await launch({ browser, headless: true, port: 9390, userDataDir: prof });
@@ -74,11 +76,13 @@ try {
       await sleep(700);
       const { data } = await p.send('Page.captureScreenshot', { format: 'png' });
       writeFileSync(join(out, `${w}x${h}-${sc.name}.png`), Buffer.from(data, 'base64'));
+      { const q = await p.evaluate(DLG); if (q) { const k = `${w}x${h} 「${q[0]}」`; dlg.set(k, [...(dlg.get(k) ?? []), [sc.name, q[1], q[2]]]); } }
       const issues = await p.evaluate(CHECK);
       bad += issues.length; count++;
       if (issues.length) console.log(`× ${w}x${h} ${sc.name}（${sc.note}）\n    ${issues.join('\n    ')}`);
     }
   }));
+  for (const [k, l] of dlg) { const dw = Math.max(...l.map((x) => x[1])) - Math.min(...l.map((x) => x[1])), dh = Math.max(...l.map((x) => x[2])) - Math.min(...l.map((x) => x[2])); if (dw > 2 || dh > 2) { bad++; console.log(`× ${k}：窓の大きさが中身で変わる（幅 ${dw}px・高さ ${dh}px：${l.map((x) => `${x[0]} ${x[1]}×${x[2]}`).join('、')}）`); } }
   console.log(`\n写真：${out}（${count} 枚）。見つかったこと ${bad} 件`);
 } finally {
   await conn.close();

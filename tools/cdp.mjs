@@ -33,6 +33,7 @@ export async function launch({ browser = 'chrome', headless = true, port = 9333,
   if (!wsUrl) { proc.kill(); throw new Error('ブラウザにつながらない'); }
   const conn = await connect(wsUrl);
   conn.proc = proc;
+  await conn.send('Browser.setDownloadBehavior', { behavior: 'deny' }).catch(() => {}); // 確かめが「書き出す」を押しても、人のダウンロードのフォルダへ落とさない
   conn.close = async () => {
     try { await conn.send('Browser.close'); } catch {}
     await sleep(300);
